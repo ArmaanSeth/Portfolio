@@ -1,0 +1,520 @@
+/* A spiral-bound sketchbook lying on a grey desk, with a pencil beside it.
+   Grey toned pages, graphite marks, blue pencil for notes. */
+:root {
+  --desk: #8b9190;
+  --page: #cfd3d1;
+  --page-back: #d8dbd9;
+  --page-edge: #b4b9b7;
+  --cover: #41464a;
+  --graphite: #1f2124;
+  --graphite-soft: #464a4f;
+  --blue: #24508f;
+  --chalk: #f4f3ee;
+  --pencil: #d9a62e;
+
+  --sans: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --hand: "Reenie Beanie", "Segoe Print", cursive;
+
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .45 0 0 0 0 .45 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --pencil-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg transform='rotate(-45 16 16)'%3E%3Crect x='9' y='13' width='17' height='6' fill='%23d9a62e' stroke='%231f2124'/%3E%3Crect x='26' y='13' width='4' height='6' fill='%23a9afb4' stroke='%231f2124'/%3E%3Cpath d='M9 13L2 16 9 19Z' fill='%23e6cfa6' stroke='%231f2124'/%3E%3Cpath d='M4.6 14.9L2 16 4.6 17.1Z' fill='%231f2124'/%3E%3C/g%3E%3C/svg%3E") 6 26, crosshair;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--desk) var(--noise);
+  color: var(--graphite);
+  font: 400 1.0625rem/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+::selection { background: var(--chalk); }
+a { color: inherit; text-decoration-color: var(--blue); text-decoration-thickness: 1.5px; text-underline-offset: .2em; }
+a:hover { color: var(--blue); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2.5px solid var(--blue); outline-offset: 3px; border-radius: 3px; }
+h1, h2, h3, p { margin: 0; }
+.hand { font-family: var(--hand); font-weight: 400; line-height: 1; color: var(--blue); }
+
+/* ---------- desk ---------- */
+.desk { height: 100svh; display: grid; place-items: center; padding: 1.5rem 10rem 2.25rem 3.25rem; position: relative; }
+.desk__hint { position: absolute; bottom: .35rem; left: 50%; transform: translateX(-50%); font-size: 1.5rem; color: #eceeed; white-space: nowrap; }
+
+/* ---------- the book ---------- */
+.book { position: relative; width: min(1100px, 100%); height: min(900px, 100%); animation: arrive 900ms cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes arrive { from { transform: translateY(60px) rotate(-3deg); opacity: 0; } }
+
+.stack {
+  position: absolute; inset: 0; background: var(--page);
+  box-shadow:
+    2px 2px 0 var(--page-edge), 4px 4px 0 #c6cac8, 6px 6px 0 var(--page-edge), 8px 8px 0 #c1c5c3,
+    16px 24px 40px rgba(20, 24, 26, .45);
+}
+.pages { position: absolute; inset: 0; overflow: hidden; }
+
+/* ---------- spiral binding (drawn by main.js) ---------- */
+.spiral { position: absolute; z-index: 40; left: -34px; top: 0; width: 80px; height: 100%; overflow: visible; pointer-events: none; }
+.spiral.jiggle { animation: jiggle 500ms ease-out; }
+@keyframes jiggle { 30% { transform: translateX(-2px) rotate(-.25deg); } 60% { transform: translateX(1px); } }
+
+/* ---------- pages ---------- */
+.page {
+  position: absolute; inset: 0; display: none;
+  background: var(--page) var(--noise);
+  padding: 2.75rem 3.25rem 3.75rem 4.25rem;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin; scrollbar-color: var(--page-edge) transparent;
+}
+/* soft shading toward the binding, like a real page */
+/* soft shading toward the binding. Painted as the page's own background, which stays put
+   while the page's content scrolls, so the shadow runs the full height whatever the scroll. */
+.page:not(.page--cover) { background-image: linear-gradient(90deg, rgba(20, 24, 26, .16), rgba(20, 24, 26, 0) 70px), var(--noise); }
+.page--cover::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 70px; pointer-events: none; }
+.page.is-current, .page.is-under, .page.is-top { display: block; }
+.page.is-under { z-index: 1; }
+.page.is-current { z-index: 2; }
+.page.is-top { z-index: 3; }
+
+.page__inner { min-height: 100%; display: flex; flex-direction: column; }
+.page__no { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); font-family: var(--hand); font-size: 1.5rem; color: var(--graphite-soft); }
+.page h2.hand { font-size: clamp(3.2rem, 6.5vw, 5rem); color: var(--graphite); margin: -.25rem 0 .5rem; }
+.lede { max-width: 32em; color: var(--graphite-soft); }
+
+/* handwriting writes itself in when you land on a page */
+.write { clip-path: inset(-40% -5% -40% -5%); }
+.writing { animation: write var(--d, 900ms) cubic-bezier(.4, .1, .5, 1) both; }
+@keyframes write { from { clip-path: inset(-40% 100% -40% -5%); } }
+
+/* ---------- the page curl ---------- */
+.fold-shadow, .flap-wrap { position: absolute; inset: 0; pointer-events: none; display: none; }
+.fold-shadow { z-index: 4; }
+.flap-wrap { z-index: 5; filter: drop-shadow(-8px 6px 10px rgba(20, 24, 26, .32)); }
+.flap { position: absolute; inset: 0; transform-origin: 0 0; background-color: var(--page-back); }
+.turning .fold-shadow, .turning .flap-wrap { display: block; }
+
+/* the dog-eared corner you grab */
+.corner {
+  position: absolute; z-index: 30; right: 0; bottom: 0; width: 96px; height: 96px; padding: 0; border: 0;
+  background: none; cursor: grab; touch-action: none;
+}
+.corner::before {
+  content: ""; position: absolute; right: 0; bottom: 0; width: 34px; height: 34px;
+  background:
+    linear-gradient(315deg, var(--page) 0 50%, transparent 50%),
+    linear-gradient(315deg, transparent 50%, rgba(255, 255, 255, .45) 50%, rgba(255, 255, 255, 0) 62%, rgba(20, 24, 26, .08) 100%),
+    var(--page-back);
+  filter: drop-shadow(-3px -3px 3px rgba(20, 24, 26, .22));
+}
+.book.dog-hidden .corner::before { visibility: hidden; }
+.corner:active { cursor: grabbing; }
+.corner[hidden] { display: none; }
+
+/* "back a page" lives on the desk, just under the book's bottom-left corner, never over a page */
+.back {
+  position: absolute; z-index: 30; top: calc(100% + 5px); left: 3rem; border: 0; padding: .1rem .3rem;
+  background: none; font-family: var(--hand); font-size: 1.5rem; line-height: 1; color: #eceeed;
+}
+.back:hover { color: #fff; }
+.back[hidden] { display: none; }
+
+/* ---------- divider tabs ---------- */
+.tabs { position: absolute; left: 100%; top: 2.25rem; display: flex; flex-direction: column; gap: .3rem; }
+.tabs a {
+  display: block; min-width: 7.75rem; margin-left: 6px; padding: .55rem 1.1rem .45rem 1.3rem;
+  font-family: var(--hand); font-size: 1.9rem; line-height: 1; text-decoration: none; color: var(--graphite);
+  background: var(--tint, #dadddb) var(--noise); border-radius: 0 12px 12px 0;
+  box-shadow: 3px 3px 0 rgba(20, 24, 26, .14);
+  transform: translateX(-6px);
+  transition: transform 260ms cubic-bezier(.3, 1.6, .5, 1);
+}
+.tabs a:nth-child(1) { --tint: #5a6064; color: var(--chalk); }
+.tabs a:nth-child(2) { --tint: #e9e8e2; }
+.tabs a:nth-child(3) { --tint: #b8c4cd; }
+.tabs a:nth-child(4) { --tint: #c4ccc1; }
+.tabs a:nth-child(5) { --tint: #dcd9d0; }
+.tabs a:hover { transform: translateX(2px) rotate(1deg); color: inherit; }
+.tabs a[aria-current="true"] { transform: translateX(10px); }
+
+/* ---------- cover ---------- */
+.page--cover { background-color: var(--cover); color: var(--chalk); padding: 0; overflow: hidden; }
+.page--cover::before { background: linear-gradient(90deg, rgba(0, 0, 0, .3), transparent); }
+.cover__label {
+  position: absolute; left: 15%; top: 20%; max-width: min(34rem, 70%);
+  background: var(--chalk) var(--noise); color: var(--graphite);
+  padding: 1.5rem 2rem 1.6rem; transform: rotate(-1.6deg);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .25); pointer-events: none;
+}
+.cover__label h1 { font-size: clamp(3.8rem, 8.5vw, 7rem); color: var(--graphite); margin-bottom: .5rem; }
+.cover__label p { font-size: 1.125rem; line-height: 1.4; max-width: 22em; }
+.cover__quote { position: absolute; right: 2.5rem; bottom: 5rem; max-width: 22rem; text-align: right; font-size: 1.75rem; color: #c9d4e4; transform: rotate(-2deg); pointer-events: none; }
+.cover__hint { position: absolute; left: 4.25rem; bottom: 1.3rem; font-size: 1.6rem; color: #c9d4e4; pointer-events: none; }
+
+/* ---------- drawing layer (pencil) ---------- */
+.ink { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; touch-action: none; }
+.page--cover .ink, .pencil-on .page.is-current .ink { pointer-events: auto; cursor: var(--pencil-cursor); }
+
+/* ---------- contents ---------- */
+.contents { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1.5rem 1.2rem; max-width: 62rem; }
+.contents button { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+.thumb {
+  display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--page-edge);
+  box-shadow: 0 1px 2px rgba(20, 24, 26, .25);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 220ms cubic-bezier(.3, 1.4, .5, 1), box-shadow 220ms;
+}
+.contents li:nth-child(3n+1) { --tilt: -1.4deg; }
+.contents li:nth-child(3n+2) { --tilt: .9deg; }
+.contents li:nth-child(4n) { --tilt: -.5deg; }
+.thumb img, .thumb svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.contents button:hover .thumb, .contents button:focus-visible .thumb { transform: translateY(-6px) rotate(0) scale(1.04); box-shadow: 0 14px 22px rgba(20, 24, 26, .3); }
+.contents .hand { display: block; font-size: 1.55rem; color: var(--graphite); margin-top: .45rem; }
+.contents .pg { font-family: var(--hand); color: var(--blue); font-size: 1.3rem; margin-right: .3rem; }
+.contents button:hover .hand { color: var(--blue); }
+
+/* ---------- a drawing on its page ---------- */
+.page--art .page__inner { height: 100%; }
+.art { margin: 0; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, 16rem); gap: 2.5rem; }
+.art__stage { container-type: size; display: grid; place-items: center; min-height: 0; height: 100%; perspective: 1100px; }
+.frame {
+  position: relative; width: min(100cqw, calc(100cqh * var(--r))); aspect-ratio: var(--r);
+  background: var(--page-edge);
+  box-shadow: 0 3px 6px rgba(20, 24, 26, .28);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 500ms cubic-bezier(.2, .8, .2, 1);
+  will-change: transform;
+}
+.frame.is-tilting { transition: transform 80ms linear; }
+.frame > img, .frame > svg, .frame > video { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* light catching the surface as you move over it */
+.frame::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 300ms;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .22), transparent 45%);
+}
+.frame.is-tilting::after { opacity: 1; }
+/* strips of tape on paper drawings */
+.frame--paper .tape { position: absolute; top: -12px; width: 88px; height: 26px; z-index: 1; background: rgba(244, 243, 238, .6); }
+.frame--paper .tape:first-child { left: -22px; transform: rotate(-32deg); }
+.frame--paper .tape:nth-child(2) { right: -22px; transform: rotate(31deg); }
+.frame--ipad { border-radius: 6px; overflow: hidden; }
+
+.art__caption { display: flex; flex-direction: column; justify-content: flex-end; gap: .6rem; padding-bottom: .5rem; }
+.art__caption h2.hand { font-size: clamp(2.4rem, 3.6vw, 3.4rem); margin: 0; }
+.art__caption p { color: var(--graphite-soft); font-size: .9375rem; }
+.art__count { font-family: var(--hand); font-size: 1.5rem; color: var(--blue); }
+.link-btn { align-self: flex-start; border: 0; background: none; padding: 0; margin-top: .6rem; font-size: .9375rem; text-decoration: underline; text-decoration-color: var(--blue); text-underline-offset: .25em; }
+.btn { align-self: flex-start; border: 1.5px solid var(--graphite); background: none; padding: .45rem 1rem; font-size: .9375rem; font-weight: 600; border-radius: 999px; }
+.btn:hover { background: var(--graphite); color: var(--chalk); }
+
+/* ---------- projects ---------- */
+.plist { list-style: none; margin: 1.75rem 0 0; padding: 0; max-width: 52rem; }
+.project { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .25rem 1.5rem; padding: 1.4rem 0; border-top: 1.5px dashed rgba(36, 80, 143, .4); }
+.project__year { font-family: var(--hand); font-size: 1.6rem; color: var(--blue); line-height: 1.2; }
+.project h3 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; }
+.project p { color: var(--graphite-soft); max-width: 36em; margin: .2rem 0 .6rem; }
+.project__meta { display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; font-size: .875rem; }
+.project__stack { color: var(--graphite-soft); }
+.project__links { display: flex; gap: 1rem; font-weight: 600; }
+
+/* ---------- about ---------- */
+.about { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem 3.5rem; margin-top: 1.25rem; }
+.about__text p { font-size: 1.1875rem; line-height: 1.5; max-width: 30em; }
+.about__text p + p { margin-top: .9em; }
+.about__mail { display: inline-block; margin-top: 2rem; font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 600; letter-spacing: -.02em; }
+.about__links { list-style: none; padding: 0; margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+.about dl { margin: 0; display: grid; gap: 1.5rem; align-content: start; }
+.about dt { font-family: var(--hand); font-size: 1.9rem; line-height: 1; color: var(--blue); }
+.about dd { margin: .3rem 0 0; }
+.about dd ul { list-style: none; margin: 0; padding: 0; }
+.about dd li { padding: .25rem 0; border-bottom: 1px dashed rgba(36, 80, 143, .35); }
+
+/* ---------- the pencil on the desk ---------- */
+.tools { position: absolute; right: 1.25rem; bottom: 2.75rem; width: 8rem; display: flex; flex-direction: column; align-items: center; gap: .4rem;
+  /* reaches up past the lying pencil, so the whole spot is one target */
+  padding-top: 7.5rem; cursor: pointer; }
+.pencil-hint { pointer-events: auto; }
+.pencil-on .tools:not(:has(.erase:hover, .smooth:hover)):hover .pencil-hint { color: #fff; background-size: 100% 8px; }
+.pencil {
+  width: 190px; height: 20px; padding: 0; border: 0; background: none;
+  transform: rotate(-72deg) translateX(10px);
+  filter: drop-shadow(3px 5px 3px rgba(20, 24, 26, .35));
+  transition: transform 380ms cubic-bezier(.3, 1.5, .5, 1), opacity 250ms;
+  margin-bottom: 5.5rem;
+}
+.pencil svg { display: block; width: 100%; height: 100%; }
+.pencil:hover { transform: rotate(-76deg) translateX(18px); }
+/* picked up: its spot on the desk is empty; the "put it back" label marks where it goes */
+.pencil[aria-pressed="true"] { transform: rotate(-72deg) translateX(10px); filter: none; }
+.pencil[aria-pressed="true"] svg { opacity: 0; }
+
+/* the shadow the held pencil casts, following the cursor */
+.pen-shadow { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; opacity: 0; transition: opacity 200ms; }
+.pen-shadow.is-shown { opacity: 1; }
+.pen-shadow__offset { transform: translate(16px, 20px); transition: transform 140ms ease-out; }
+.pen-shadow svg {
+  display: block; position: absolute; left: 0; top: -6px;
+  fill: rgba(20, 24, 26, .26); filter: blur(3px);
+  transform: rotate(-45deg); transform-origin: 0 6px;
+  transition: transform 180ms ease-out, filter 140ms ease-out, fill 140ms;
+}
+.pen-shadow svg path { transition: opacity 160ms ease-out; }
+.pen-shadow__short { opacity: 0; }
+/* over the sketchbook: as long as the pencil cursor, tapered, and a bit closer to it */
+.pen-shadow.is-over-book .pen-shadow__long { opacity: 0; }
+.pen-shadow.is-over-book .pen-shadow__short { opacity: 1; }
+.pen-shadow.is-over-book .pen-shadow__offset { transform: translate(7px, 9px); }
+/* pressing the tip to the paper: the shadow meets the tip and sharpens */
+.pen-shadow.is-pressed .pen-shadow__offset, .pen-shadow.is-pressed.is-over-book .pen-shadow__offset { transform: translate(2px, 3px); }
+.pen-shadow.is-pressed svg { filter: blur(1.2px); fill: rgba(20, 24, 26, .36); }
+@media (pointer: coarse) { .pen-shadow { display: none; } }
+.pencil-hint { font-size: 1.6rem; color: #eceeed; transform: rotate(-4deg); }
+.erase { white-space: nowrap; border: 0; background: none; padding: 0; font-family: var(--hand); font-size: 1.5rem; color: #eceeed; text-decoration: none; }
+/* keeps its space while hidden, so the pencil never shifts when it appears */
+.erase[hidden] { display: inline; visibility: hidden; }
+
+/* ---------- phones ---------- */
+@media (max-width: 760px) {
+  .desk { padding: 3.25rem .5rem 4.25rem 1.6rem; }
+  .desk__hint { display: none; }
+  .page { padding: 2.25rem 1.1rem 3.75rem 2.6rem; }
+  .back { display: none; } /* phones turn pages by swiping */
+  .tabs { left: .5rem; right: .5rem; top: 100%; flex-direction: row; gap: .25rem; }
+  .tabs a { min-width: 0; margin: 0; padding: .7rem .5rem .5rem; font-size: 1.3rem; flex: 1 0 auto; text-align: center; border-radius: 0 0 10px 10px; white-space: nowrap; transform: translateY(-4px); }
+  .tabs a:hover { transform: translateY(-2px); }
+  .tabs a[aria-current="true"] { transform: translateY(6px); }
+  .tools { top: .55rem; right: .75rem; bottom: auto; width: auto; flex-direction: row; gap: .75rem; padding-top: 0; }
+  .pencil { width: 120px; height: 13px; margin: 0; transform: none; }
+  .pencil:hover { transform: none; }
+  .pencil[aria-pressed="true"] { transform: none; }
+  .pencil-hint { font-size: 1.35rem; order: -1; }
+  .cover__label { left: 1rem; right: 1rem; top: 14%; max-width: none; padding: 1.25rem 1.25rem 1.4rem; }
+  .cover__quote { left: 1.25rem; right: 1.25rem; bottom: 4.5rem; font-size: 1.5rem; }
+  .cover__hint { left: 2.6rem; right: 5rem; font-size: 1.35rem; }
+  .art { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 1rem; }
+  .art__caption { padding: 0; }
+  .about, .project { grid-template-columns: 1fr; }
+  .contents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book, .spiral.jiggle, .writing { animation: none; }
+  .frame, .thumb, .tabs a, .pencil { transition: none; }
+}
+
+/* keep the focus ring on the visible dog-ear, not the whole hit area */
+.corner:focus-visible { outline: none; }
+.corner:focus-visible::before { outline: 2.5px solid var(--blue); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .page__no { left: auto; right: 4.25rem; transform: none; }
+}
+
+/* ---------- hard cover ---------- */
+.page--cover { transform-origin: 0 50%; border-radius: 0 7px 7px 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), inset -4px -4px 0 rgba(0, 0, 0, .22); }
+.cover__inside { display: none; position: absolute; inset: 0; z-index: 30; background: #747a7e var(--noise); box-shadow: inset 0 0 40px rgba(0, 0, 0, .25); }
+.page--cover.flipped .cover__inside { display: block; }
+.book.hard .pages { overflow: visible; }
+.book.hard .flap-wrap { display: none; }
+.cover-current .corner::after {
+  content: "open ›"; position: absolute; right: 1rem; bottom: .8rem;
+  font-family: var(--hand); font-size: 1.7rem; line-height: 1; color: var(--chalk); opacity: .85;
+  transition: transform 200ms ease;
+}
+.cover-current .corner:hover::after { transform: translateX(4px); }
+.turning.cover-current .corner::after { opacity: 0; }
+.cover-current .corner:focus-visible::after { outline: 2.5px solid #b8cbe8; outline-offset: 3px; }
+
+/* ---------- iPad lying on the page ---------- */
+.page--device .page__inner { height: 100%; }
+.device-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1.5rem; }
+.device-head h2.hand { margin: -.25rem 0 0; }
+.device-wrap { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; margin-top: .75rem; }
+.device {
+  --bezel: clamp(10px, 1.7cqw, 18px);
+  position: relative; width: min(100cqw - 16px, calc((100cqh - 16px) * 1.4)); aspect-ratio: 1.4;
+  padding: var(--bezel); border-radius: calc(var(--bezel) * 1.9);
+  background: #1b1c1e;
+}
+.device__cam { position: absolute; left: calc(var(--bezel) / 2 - 3px); top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #2d3034; box-shadow: inset 0 0 0 1px #0c0d0e; }
+.screen { position: relative; width: 100%; height: 100%; border-radius: var(--bezel); overflow: hidden; background: #1a1b1d; color: #ececec; font-size: .875rem; }
+.status { position: absolute; inset: 0 0 auto; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: .4rem 1.1rem; font-size: .72rem; font-weight: 600; color: #e6e6e6; pointer-events: none; }
+.status__right { display: flex; align-items: center; gap: .35rem; }
+.battery { position: relative; width: 22px; height: 10px; border: 1.3px solid #dcdcdc; border-radius: 3px; }
+.battery span { position: absolute; inset: 1.3px; background: #dcdcdc; border-radius: 1px; }
+.gallery { position: absolute; inset: 0; overflow: auto; padding: 2rem 1.4rem 1.4rem; scrollbar-width: thin; scrollbar-color: #444 transparent; }
+.gallery__bar { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1rem; }
+.gallery__title { font-size: 1.45rem; font-weight: 700; letter-spacing: -.01em; }
+.gallery__count { color: #9a9da1; font-size: .78rem; }
+.gallery__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem 1.6rem; padding: 0 1.2rem; }
+.tile { border: 0; background: none; padding: 0; color: inherit; text-align: center; }
+.tile__art { display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 4px; box-shadow: 0 3px 8px rgba(0, 0, 0, .55); transition: transform 220ms cubic-bezier(.3, 1.4, .5, 1); }
+.tile__art img, .tile__art svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tile:hover .tile__art, .tile:focus-visible .tile__art { transform: scale(1.05); }
+.tile__title { display: block; margin-top: .5rem; font-size: .8rem; font-weight: 600; }
+.tile__meta { display: block; font-size: .7rem; color: #8e9195; }
+.view { position: absolute; inset: 0; z-index: 2; background: #0f1011; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.view[hidden] { display: none; }
+.view__bar { display: flex; align-items: center; gap: 1rem; padding: 1.75rem 1rem .5rem; }
+.view__title { flex: 1; text-align: center; font-weight: 600; }
+.view__count { color: #9a9da1; font-size: .78rem; min-width: 5.5rem; text-align: right; }
+.view__btn { border: 0; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #eee; padding: .35rem .85rem; font-size: .78rem; font-weight: 600; }
+.view__btn:hover { background: rgba(255, 255, 255, .22); }
+.view__btn[hidden] { display: none; }
+.view__art { position: relative; min-height: 0; margin: 0 3.2rem; display: grid; place-items: center; overflow: hidden; touch-action: pan-y; cursor: grab; }
+.view__art > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.view__nav { position: absolute; top: 50%; width: 2.3rem; height: 2.3rem; margin-top: -1.15rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #eee; font-size: 1.5rem; line-height: 1; }
+.view__nav:hover { background: rgba(255, 255, 255, .24); }
+.view__nav--prev { left: .6rem; }
+.view__nav--next { right: .6rem; }
+.view__foot { display: flex; justify-content: center; min-height: 2.75rem; padding: .5rem; }
+.screen :focus-visible { outline-color: #8fb3ea; }
+
+@media (max-width: 760px) {
+  .device { width: min(100cqw - 10px, calc((100cqh - 10px) * .74)); aspect-ratio: .74; }
+  .device__cam { left: 50%; top: calc(var(--bezel) / 2 - 3px); margin: 0 0 0 -3px; }
+  .gallery__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .view__art { margin: 0 .5rem; }
+  .view__nav { top: auto; bottom: .55rem; margin: 0; }
+}
+
+/* ---------- the iPad as a real object ---------- */
+@property --tx { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --ty { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --gx { syntax: "<percentage>"; inherits: true; initial-value: 30%; }
+@property --gy { syntax: "<percentage>"; inherits: true; initial-value: 25%; }
+.device {
+  transform-style: preserve-3d;
+  transform: perspective(1500px) rotateX(var(--tx)) rotateY(var(--ty));
+  transition: --tx 700ms cubic-bezier(.2, .8, .2, 1), --ty 700ms cubic-bezier(.2, .8, .2, 1), --gx 700ms ease, --gy 700ms ease;
+  box-shadow: inset 0 0 0 1.5px #a3a9ae, inset 0 0 0 3px #2c2f33;
+}
+.device.is-leaning { transition-duration: 120ms; }
+/* the aluminium body: a thin even rim with a slight lip below */
+@property --ex { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --ey { syntax: "<number>"; inherits: true; initial-value: 1; }
+.device.device {
+  transition: --tx 700ms cubic-bezier(.2, .8, .2, 1), --ty 700ms cubic-bezier(.2, .8, .2, 1), --gx 700ms ease, --gy 700ms ease, --ex 700ms ease, --ey 700ms ease;
+  box-shadow:
+    inset 0 0 0 1.5px #a9afb4, inset 0 0 0 3px #2a2d31,
+    /* an even, thin aluminium rim all round */
+    0 0 0 1.5px #b4babe,
+    /* and a slight lip below it, so it reads as a slab rather than a sticker */
+    calc(var(--ex) * 1px) calc(var(--ey) * 1.5px) 0 1.5px #8a9095,
+    calc(var(--ex) * 2px) calc(var(--ey) * 2.5px) 0 1px #62686d,
+    calc(var(--ex) * 8px) calc(var(--ey) * 12px + 4px) 22px rgba(20, 24, 26, .38),
+    calc(var(--ex) * 2px) calc(var(--ey) * 4px + 1px) 4px rgba(20, 24, 26, .3);
+}
+.device.is-leaning { transition-duration: 120ms; }
+.screen { transform: translateZ(.5px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07); }
+.device__cam { transform: translateZ(.6px); }
+/* glare on the glass */
+.glare {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none; mix-blend-mode: screen;
+  background:
+    linear-gradient(118deg, transparent 0 32%, rgba(255, 255, 255, .16) 42%, rgba(255, 255, 255, .05) 49%, transparent 58%) var(--gx) var(--gy) / 260% 260% no-repeat,
+    linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 22%);
+}
+.device-wrap { padding: 10px 24px 34px; }
+
+/* ---------- option: the sketchbook closes and the iPad is set down on it ---------- */
+.desk-ipad {
+  position: absolute; z-index: 60; inset: 1.5rem 10rem 2.25rem 3.25rem;
+  display: grid; place-items: center; container-type: size;
+  pointer-events: none; opacity: 0;
+  transform: translateY(-46px) scale(1.07);
+  transition: transform 450ms cubic-bezier(.5, 0, .75, 0), opacity 300ms ease 150ms;
+}
+.desk-ipad__holder { position: relative; width: min(100cqw - 150px, calc((100cqh - 120px) * 1.4), 960px); aspect-ratio: 1.4; }
+.desk-ipad .device { width: 100%; height: 100%; }
+/* lowered onto the closed book: drops in, then settles */
+.ipad-mode .desk-ipad { transform: none; opacity: 1; pointer-events: auto; transition: transform 620ms cubic-bezier(.2, 1.25, .4, 1), opacity 220ms ease; }
+.ipad-mode .desk__hint { opacity: 0; }
+.ipad-mode .corner, .ipad-mode .back { visibility: hidden; }
+.ipad-mode .cover__hint { opacity: 0; }
+
+@media (max-width: 760px) {
+  .desk-ipad { inset: 3.25rem .5rem 4.25rem 1.6rem; }
+  .desk-ipad__holder { width: min(100cqw - 16px, calc((100cqh - 16px) * .74)); aspect-ratio: .74; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .device { transition: none; }
+  .book, .desk-ipad { transition: opacity 200ms; }
+  .desk-ipad { transform: none; }
+}
+
+/* ---------- the cover has board thickness ---------- */
+.page--cover, .page--cover.is-top { overflow: visible; transform-style: preserve-3d; }
+.cover__inside { transform: translateZ(-1px); }
+.cover__shade { position: absolute; inset: 0; z-index: 31; background: #000; opacity: 0; pointer-events: none; border-radius: inherit; transform: translateZ(.6px); }
+/* a strip standing at right angles to the board: its free edge, seen as the cover swings */
+.cover__edge { position: absolute; pointer-events: none; background: repeating-linear-gradient(90deg, #a3a7a6 0 1.5px, #8e9392 1.5px 3px), #9a9e9d; box-shadow: inset 2px 0 0 #3a3e42, inset -2px 0 0 #3a3e42; }
+.cover__edge--side { left: 100%; top: 0; width: 10px; height: 100%; transform-origin: left center; transform: rotateY(90deg); }
+
+/* while you hold the pencil, it is your cursor everywhere; it only draws on the pages */
+body.pencil-on, body.pencil-on * { cursor: var(--pencil-cursor) !important; }
+
+/* smoothing slider: only while you hold the pencil, but its space is always kept so nothing shifts */
+.smooth { display: flex; flex-direction: column; align-items: center; gap: .25rem; font-size: 1.4rem; color: #eceeed; visibility: hidden; }
+.pencil-on .smooth { visibility: visible; }
+.smooth input { -webkit-appearance: none; appearance: none; width: 7rem; height: 18px; background: none; margin: 0; }
+.smooth input::-webkit-slider-runnable-track { height: 2px; background: #eceeed; border-radius: 2px; }
+.smooth input::-moz-range-track { height: 2px; background: #eceeed; border-radius: 2px; }
+.smooth input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: var(--graphite); box-shadow: 0 0 0 2px #eceeed; }
+.smooth input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--graphite); box-shadow: 0 0 0 2px #eceeed; }
+@media (max-width: 760px) { .smooth { display: none; } }
+
+/* the smoothing slider is grabbed by hand, even while holding the pencil */
+body.pencil-on .smooth input, .smooth input { cursor: grab !important; }
+body.pencil-on .smooth input:active, .smooth input:active { cursor: grabbing !important; }
+.pen-shadow.is-off { opacity: 0; }
+
+/* the page is an object, not a document: double-clicks shouldn't select its labels.
+   The writing you might want to copy (about, projects) stays selectable. */
+body { -webkit-user-select: none; user-select: none; }
+.about__text, .about dd, .plist, .lede { -webkit-user-select: text; user-select: text; }
+
+/* links sit in the right-hand column as a compact row-wrapped list */
+.about dd .about__links { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; margin: .3rem 0 0; }
+.about dd .about__links li { border: 0; padding: .15rem 0; }
+/* tighter About so it all fits on one page */
+.about { margin-top: .75rem; gap: 1.5rem 3rem; }
+.about__text p { font-size: 1.0625rem; line-height: 1.5; }
+.about__mail { margin-top: 1.25rem; font-size: clamp(1.25rem, 2.4vw, 1.75rem); }
+.about dl { gap: .9rem; }
+.about dt { font-size: 1.65rem; }
+.about dd li { padding: .12rem 0; font-size: .95rem; }
+
+/* ---------- pencil-drawn underlines under handwriting ---------- */
+.back, .erase, .pencil-hint {
+  --ul: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M2 5.4c11-1.9 24 .8 37-.5s27-2.3 43-.9 24 1.6 36-.8' fill='none' stroke='%23eceeed' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  background-image: var(--ul); background-repeat: no-repeat; background-position: left bottom;
+  background-size: 0% 8px; padding-bottom: 7px;
+  transition: background-size 340ms cubic-bezier(.3, .7, .3, 1), color 150ms;
+}
+/* drawn in on hover; "rub out this page" keeps its line */
+.back:hover, .back:focus-visible { background-size: 100% 8px; }
+.erase { background-size: 100% 8px; }
+.erase:hover { color: #fff; }
+
+.back { padding-bottom: 4px; top: calc(100% + 3px); }
+
+/* ---------- phones: breathing room around and inside the book ---------- */
+@media (max-width: 760px) {
+  .desk { padding: 3.4rem 1rem 4.5rem 2rem; }
+  .page { padding: 2.25rem 1.5rem 3.75rem 2.9rem; }
+  .page--cover { padding: 0; }
+  .tools { top: .8rem; right: 1rem; gap: .6rem; align-items: center; }
+  .pencil-hint { white-space: nowrap; }
+  /* tape stays on the page instead of hanging off its edge */
+  .frame--paper .tape { width: 64px; height: 20px; top: -9px; }
+  .frame--paper .tape:first-child { left: -12px; }
+  .frame--paper .tape:nth-child(2) { right: -12px; }
+  .art { gap: 1.1rem; }
+  .art__stage { padding: 0 .4rem; }
+  .project { padding: 1.2rem 0; }
+  .about { gap: 1.25rem; }
+  .tabs { left: .25rem; right: .25rem; }
+}
+@media (max-width: 760px) {
+  /* on phones the rub-out link sits just under the pencil row instead of taking space in it */
+  .erase { position: absolute; top: 100%; right: 0; margin-top: .2rem; font-size: 1.3rem; }
+}
