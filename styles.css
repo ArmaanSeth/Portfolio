@@ -758,9 +758,9 @@ body:has(.ipad-mode) { --pencil-cursor: url("data:image/svg+xml,%3Csvg xmlns='ht
 .piece > img, .piece > svg, .piece__ink { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
 .piece__ink { pointer-events: none; }
 .is-full .gallery { visibility: hidden; }
-@media (max-width: 760px) { /* while you hold it, the wipe link takes the pencil's empty spot; the iPad covers its usual one */
-  .ipad-mode .erase { top: 50%; margin: 0; transform: translateY(-50%); }
-  body:not(.pencil-on) .ipad-mode .erase { visibility: hidden; }
+@media (max-width: 760px) { /* while you hold it, the wipe link takes the pencil's empty spot; the book or iPad covers its usual one */
+  .erase { top: 50%; margin: 0; transform: translateY(-50%); }
+  body:not(.pencil-on) .erase { visibility: hidden; }
 }
 
 /* ---------- the cover view: the camera a step back, the name hovering beside the book ---------- */

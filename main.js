@@ -978,7 +978,7 @@
   function updateErase() {
     const c = inkNow(), onIpad = !!device && !!pages[cur] && pages[cur].id === "ipad";
     eraseBtn.hidden = !(c && marks.has(c));
-    eraseBtn.textContent = onIpad ? "wipe it clean" : "rub out this page";
+    eraseBtn.textContent = onIpad ? "wipe it clean" : "rub it out";
     pencil.setAttribute("aria-label", onIpad ? "Pick up the Apple Pencil to draw on an open piece" : "Pick up the pencil to draw on any page");
   }
   eraseBtn.addEventListener("click", () => {
