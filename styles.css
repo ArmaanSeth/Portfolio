@@ -1,28 +1,30 @@
-/* A spiral-bound sketchbook lying on a grey desk, with a pencil beside it.
-   Grey toned pages, graphite marks, blue pencil for notes. */
+/* A cloth-bound, wire-spiral sketchbook on a pale wooden desk in sunlight, with a pencil beside it.
+   The photographic surfaces (desk, paper, book cloth, linen) live in assets/ui/. */
 :root {
-  --desk: #8b9190;
-  --page: #cfd3d1;
-  --page-back: #d8dbd9;
-  --page-edge: #b4b9b7;
-  --cover: #41464a;
-  --graphite: #1f2124;
-  --graphite-soft: #464a4f;
-  --blue: #24508f;
-  --chalk: #f4f3ee;
-  --pencil: #d9a62e;
+  --u: .7rem;              /* scale of the wire binding; smaller on phones */
+  --desk: #d5d1c9;
+  --page: #f4f1e7;
+  --graphite: #1f2123;
+  --graphite-soft: #4b4b47;
+  --blue: #2b4f86;
+  --chalk: #f3f1ea;        /* writing on the cover and on the desk */
+  --desk-ink: #3d3d3b;     /* writing on the pale desk */
+  --grain: 512px;          /* paper and linen are tiles at their true scale, never stretched */
+  --paper: url("assets/ui/paper.webp?v=7");
+
+  --lining: linear-gradient(90deg, rgba(70, 62, 48, .2), rgba(70, 62, 48, .04) 26px, rgba(70, 62, 48, 0) 64px);
 
   --sans: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
   --hand: "Reenie Beanie", "Segoe Print", cursive;
 
-  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .45 0 0 0 0 .45 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --pencil-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg transform='rotate(-45 16 16)'%3E%3Crect x='9' y='13' width='17' height='6' fill='%23d9a62e' stroke='%231f2124'/%3E%3Crect x='26' y='13' width='4' height='6' fill='%23a9afb4' stroke='%231f2124'/%3E%3Cpath d='M9 13L2 16 9 19Z' fill='%23e6cfa6' stroke='%231f2124'/%3E%3Cpath d='M4.6 14.9L2 16 4.6 17.1Z' fill='%231f2124'/%3E%3C/g%3E%3C/svg%3E") 6 26, crosshair;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+html { font-size: max(100%, min(1.05vw, 1.75vh)); } /* everything grows together on big screens */
 body {
-  background: var(--desk) var(--noise);
+  background: var(--desk) url("assets/ui/desk.webp?v=8") center / cover no-repeat; /* pale wood in sunlight, with leaf shadows */
   color: var(--graphite);
   font: 400 1.0625rem/1.55 var(--sans);
   -webkit-font-smoothing: antialiased;
@@ -37,39 +39,74 @@ h1, h2, h3, p { margin: 0; }
 .hand { font-family: var(--hand); font-weight: 400; line-height: 1; color: var(--blue); }
 
 /* ---------- desk ---------- */
-.desk { height: 100svh; display: grid; place-items: center; padding: 1.5rem 10rem 2.25rem 3.25rem; position: relative; }
-.desk__hint { position: absolute; bottom: .35rem; left: 50%; transform: translateX(-50%); font-size: 1.5rem; color: #eceeed; white-space: nowrap; }
+.desk {
+  /* always the same book: A4 on its side (1.414 to 1), with desk to spare around it */
+  /* --lm is the desk left of the book, where the opened cover lies; --bx is the book's left edge */
+  --lm: clamp(5rem, 10vw, 12rem); --w: min(78rem, 100vw - 10rem - var(--lm), calc((100svh - 10rem) * 1.414)); --h: calc(var(--w) / 1.414);
+  --bx: calc(var(--lm) + (100vw - var(--lm) - 10rem - var(--w)) / 2);
+  height: 100svh; display: grid; place-items: center; padding: 0 10rem 0 var(--lm); position: relative; overflow: hidden;
+}
+.desk__hint { position: absolute; bottom: calc((100svh - var(--h)) / 2 - 2.6rem); left: var(--bx); width: var(--w); text-align: center; font-size: 1.5rem; color: var(--desk-ink); white-space: nowrap; }
 
 /* ---------- the book ---------- */
-.book { position: relative; width: min(1100px, 100%); height: min(900px, 100%); animation: arrive 900ms cubic-bezier(.2, .8, .2, 1) backwards; }
+.book { position: relative; width: var(--w); height: var(--h); animation: arrive 900ms cubic-bezier(.2, .8, .2, 1) backwards; }
 @keyframes arrive { from { transform: translateY(60px) rotate(-3deg); opacity: 0; } }
 
 .stack {
-  position: absolute; inset: 0; background: var(--page);
+  position: absolute; inset: 0; background: var(--page) var(--paper) 0 0 / var(--grain); border-radius: 1px 3px 3px 1px;
+  /* the block of sheets below, seen edge on; the shadow on the desk is .cast */
   box-shadow:
-    2px 2px 0 var(--page-edge), 4px 4px 0 #c6cac8, 6px 6px 0 var(--page-edge), 8px 8px 0 #c1c5c3,
-    16px 24px 40px rgba(20, 24, 26, .45);
+    1px 1px 0 #cfc9ba, 2px 2px 0 #e9e5d9, 3px 3px 0 #bfb8a7, 4px 4px 0 #ddd8ca,
+    5px 5px 2px rgba(62, 50, 32, .34), 7px 8px 8px rgba(62, 50, 32, .2);
 }
-.pages { position: absolute; inset: 0; overflow: hidden; }
+.pages { position: absolute; inset: 0; overflow: hidden; border-radius: 1px 4px 4px 1px; }
 
 /* ---------- spiral binding (drawn by main.js) ---------- */
-.spiral { position: absolute; z-index: 40; left: -34px; top: 0; width: 80px; height: 100%; overflow: visible; pointer-events: none; }
-.spiral.jiggle { animation: jiggle 500ms ease-out; }
-@keyframes jiggle { 30% { transform: translateX(-2px) rotate(-.25deg); } 60% { transform: translateX(1px); } }
+.spiral {
+  /* starts just below where the shadow of a loop above would fall, so the first loop has none */
+  position: absolute; z-index: 40; left: calc(var(--u) * -2.5); top: calc(var(--u) * .5); width: calc(var(--u) * 5.375); pointer-events: none;
+  background: url("assets/ui/wire.webp?v=6") 0 calc(var(--pitch) * -.2) / 100% var(--pitch) repeat-y;
+}
+.spiral--front { z-index: 46; clip-path: inset(0 0 0 100%); }
+.is-open .spiral { background-image: url("assets/ui/wire-open.webp?v=6"); }
+
+/* ---------- the rest of the book: the opened cover lying to the left, and the back board ---------- */
+.opened, .backboard { position: absolute; top: -6px; bottom: -6px; background: url("assets/ui/linen.webp?v=7") 0 0 / var(--grain), #cfcac0; }
+/* at rest the opened cover is drawn exactly as it is while swinging (same box, same turn on the same
+   hinge), so nothing changes when it settles. It is kept ready, invisible, from the start. */
+.opened {
+  inset: -6px -10px -6px 0; border-radius: 2px 3px 3px 2px; transform-origin: calc(var(--u) * -.5) 50%; transform: rotateY(-180deg);
+  background: var(--lining), url("assets/ui/linen.webp?v=7") 0 0 / var(--grain), #cfcac0; box-shadow: 0 0 0 .5px rgba(110, 100, 82, .6); opacity: 0;
+}
+.is-open:not(.hard) .opened { opacity: 1; }
+/* the book's own shadows, worked out from one sun standing up and to the left: sharp where they start,
+   softer the further they fall. The lifted corner adds its own when the book is open, and the cover's
+   gathers on the desk as it comes down. */
+.cast, .opened-shadow { position: absolute; pointer-events: none; background: center / 100% 100% no-repeat; }
+.cast { left: -7.246%; width: 130.193%; top: -10.246%; height: 137.57%; background-image: url("assets/ui/cast-book.webp?v=8"); }
+.cast--curl { background-image: url("assets/ui/cast-curl.webp?v=8"); opacity: 0; transition: opacity 320ms ease-out; }
+.is-open .cast--curl { opacity: 1; }
+.opened-shadow { left: -109.66%; width: 112.08%; top: -10.246%; height: 129.03%; background-image: url("assets/ui/cast-cover.webp?v=8"); opacity: 0; transition: opacity 320ms ease-out; }
+.is-open .opened-shadow { opacity: 1; }
+.backboard {
+  left: 0; right: -13px; border-radius: 1px 4px 4px 1px; opacity: 0; transition: opacity 220ms;
+  background-image: linear-gradient(rgba(84, 68, 42, .2), rgba(84, 68, 42, .2)), url("assets/ui/linen.webp?v=7"); background-size: auto, var(--grain);
+  box-shadow: inset -1px -1px 0 rgba(70, 56, 34, .28), inset 0 1px 0 rgba(255, 252, 240, .4);
+}
+.is-open .backboard { opacity: 1; }
 
 /* ---------- pages ---------- */
 .page {
   position: absolute; inset: 0; display: none;
-  background: var(--page) var(--noise);
+  background: var(--page) var(--paper) 0 0 / var(--grain); border-radius: 1px 4px 4px 1px;
   padding: 2.75rem 3.25rem 3.75rem 4.25rem;
   overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  scrollbar-width: thin; scrollbar-color: var(--page-edge) transparent;
+  scrollbar-width: thin; scrollbar-color: #b7b2a3 transparent;
 }
-/* soft shading toward the binding, like a real page */
 /* soft shading toward the binding. Painted as the page's own background, which stays put
    while the page's content scrolls, so the shadow runs the full height whatever the scroll. */
-.page:not(.page--cover) { background-image: linear-gradient(90deg, rgba(20, 24, 26, .16), rgba(20, 24, 26, 0) 70px), var(--noise); }
+.page:not(.page--cover) { background-image: linear-gradient(90deg, rgba(70, 62, 48, .13), rgba(70, 62, 48, .04) 18px, rgba(70, 62, 48, 0) 60px), var(--paper); background-size: 100% 100%, var(--grain); }
 .page--cover::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 70px; pointer-events: none; }
 .page.is-current, .page.is-under, .page.is-top { display: block; }
 .page.is-under { z-index: 1; }
@@ -89,77 +126,80 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- the page curl ---------- */
 .fold-shadow, .flap-wrap { position: absolute; inset: 0; pointer-events: none; display: none; }
 .fold-shadow { z-index: 4; }
-.flap-wrap { z-index: 5; filter: drop-shadow(-8px 6px 10px rgba(20, 24, 26, .32)); }
-.flap { position: absolute; inset: 0; transform-origin: 0 0; background-color: var(--page-back); }
+.flap-wrap { z-index: 45; --lift: 1; transform-origin: 0 50%;
+  filter: drop-shadow(calc(var(--lift) * -5px) calc(var(--lift) * 4px + 1px) calc(var(--lift) * 7.5px + 1.5px) rgba(42, 41, 39, var(--shade, .38))); }
+.flap, .dog__flap, .sheet__paper { position: absolute; inset: 0 -40px -40px 0; /* PAD in main.js */ transform-origin: 0 0; background-color: #f4f1e9; background-size: 100% 100%, 100% 100%, var(--grain); }
+/* the corner as it rests: softly turned over, with the next page showing beneath */
+.dog { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.dog__under { position: absolute; inset: 0; background-color: var(--page); background-size: 100% 100%, var(--grain); }
+.dog__wrap { position: absolute; inset: 0; pointer-events: none; }
+.book.dog-hidden .dog { visibility: hidden; }
 .turning .fold-shadow, .turning .flap-wrap { display: block; }
+.turning .pages { overflow: visible; } /* a turning page crosses the wire to the left side */
+
+/* pages already turned, lying on the inside of the cover */
+.turned { display: none; position: absolute; inset: 0; transform: translateX(calc(var(--u) * -1)); }
+.has-turned.is-open:not(.hard) .turned { display: block; }
+.sheet { position: absolute; inset: 0; transform-origin: 0 50%; filter: drop-shadow(0 1px 1.5px rgba(42, 41, 39, .38)); }
+/* a drawing seen through the back of its page */
+.ghost { position: absolute; padding: 10px; background: rgba(70, 68, 62, .035); }
+.ghost img { display: block; width: 100%; height: 100%; opacity: .13; filter: grayscale(1) blur(.7px); mix-blend-mode: multiply; }
+.ghost.frame--paper .tape { opacity: .17; filter: brightness(.42) blur(.5px); }
+.cover__sheets { display: none; position: absolute; inset: 6px 10px 6px 0; }
+.has-turned .cover__sheets { display: block; }
 
 /* the dog-eared corner you grab */
 .corner {
-  position: absolute; z-index: 30; right: 0; bottom: 0; width: 96px; height: 96px; padding: 0; border: 0;
+  position: absolute; z-index: 30; right: 0; bottom: 0; width: 104px; height: 104px; padding: 0; border: 0;
   background: none; cursor: grab; touch-action: none;
 }
-.corner::before {
-  content: ""; position: absolute; right: 0; bottom: 0; width: 34px; height: 34px;
-  background:
-    linear-gradient(315deg, var(--page) 0 50%, transparent 50%),
-    linear-gradient(315deg, transparent 50%, rgba(255, 255, 255, .45) 50%, rgba(255, 255, 255, 0) 62%, rgba(20, 24, 26, .08) 100%),
-    var(--page-back);
-  filter: drop-shadow(-3px -3px 3px rgba(20, 24, 26, .22));
-}
-.book.dog-hidden .corner::before { visibility: hidden; }
 .corner:active { cursor: grabbing; }
 .corner[hidden] { display: none; }
 
 /* "back a page" lives on the desk, just under the book's bottom-left corner, never over a page */
 .back {
   position: absolute; z-index: 30; top: calc(100% + 5px); left: 3rem; border: 0; padding: .1rem .3rem;
-  background: none; font-family: var(--hand); font-size: 1.5rem; line-height: 1; color: #eceeed;
+  background: none; font-family: var(--hand); font-size: 1.5rem; line-height: 1; color: var(--desk-ink);
 }
-.back:hover { color: #fff; }
+.back:hover { color: #111; }
 .back[hidden] { display: none; }
 
 /* ---------- divider tabs ---------- */
-.tabs { position: absolute; left: 100%; top: 2.25rem; display: flex; flex-direction: column; gap: .3rem; }
+.tabs { position: absolute; left: 100%; top: 6.5%; display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
 .tabs a {
-  display: block; min-width: 7.75rem; margin-left: 6px; padding: .55rem 1.1rem .45rem 1.3rem;
-  font-family: var(--hand); font-size: 1.9rem; line-height: 1; text-decoration: none; color: var(--graphite);
-  background: var(--tint, #dadddb) var(--noise); border-radius: 0 12px 12px 0;
-  box-shadow: 3px 3px 0 rgba(20, 24, 26, .14);
-  transform: translateX(-6px);
-  transition: transform 260ms cubic-bezier(.3, 1.6, .5, 1);
+  display: block; margin-left: 5px; padding: .5rem .95rem .38rem 1rem;
+  font-family: var(--hand); font-size: 1.6rem; line-height: 1; text-decoration: none; color: #2b2a27;
+  /* the same cream card for all, in the shade where it slips under the book */
+  background: linear-gradient(90deg, rgba(62, 54, 42, .22), rgba(62, 54, 42, 0) 9px) 0 0 / 100% 100%, var(--paper) 0 0 / var(--grain), #f3efe5; background-blend-mode: normal, multiply;
+  border-radius: 0 6px 6px 0;
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .7), inset -.5px -.5px 0 rgba(90, 78, 56, .25), 1px 1px 1.5px rgba(62, 50, 32, .26), 7px 9px 9px -1px rgba(62, 50, 32, .24);
+  transform: translateX(-5px);
+  transition: transform 260ms cubic-bezier(.3, 1.6, .5, 1), background-color 200ms;
 }
-.tabs a:nth-child(1) { --tint: #5a6064; color: var(--chalk); }
-.tabs a:nth-child(2) { --tint: #e9e8e2; }
-.tabs a:nth-child(3) { --tint: #b8c4cd; }
-.tabs a:nth-child(4) { --tint: #c4ccc1; }
-.tabs a:nth-child(5) { --tint: #dcd9d0; }
-.tabs a:hover { transform: translateX(2px) rotate(1deg); color: inherit; }
-.tabs a[aria-current="true"] { transform: translateX(10px); }
+.tabs a:hover { transform: translateX(-1px); }
+.tabs a[aria-current="true"] { transform: translateX(5px); background-color: #fff; }
 
-/* ---------- cover ---------- */
-.page--cover { background-color: var(--cover); color: var(--chalk); padding: 0; overflow: hidden; }
-.page--cover::before { background: linear-gradient(90deg, rgba(0, 0, 0, .3), transparent); }
-.cover__label {
-  position: absolute; left: 15%; top: 20%; max-width: min(34rem, 70%);
-  background: var(--chalk) var(--noise); color: var(--graphite);
-  padding: 1.5rem 2rem 1.6rem; transform: rotate(-1.6deg);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .25); pointer-events: none;
+/* ---------- cover: book cloth over board, with a paper label ---------- */
+.page--cover { color: var(--chalk); padding: 0; background: none; }
+.cover__board {
+  position: absolute; inset: 0; border-radius: 3px 5px 5px 3px;
+  background:
+    /* the hinge groove beside the wire */
+    linear-gradient(90deg, rgba(0, 0, 0, .22), rgba(0, 0, 0, 0) 14px, rgba(0, 0, 0, 0) calc(var(--g) - var(--gu) * 8), rgba(0, 0, 0, .42) calc(var(--g) - var(--gu) * 2), rgba(0, 0, 0, .14) calc(var(--g) + var(--gu) * 2), rgba(255, 255, 255, .15) calc(var(--g) + var(--gu) * 5), rgba(255, 255, 255, 0) calc(var(--g) + var(--gu) * 11)),
+    url("assets/ui/cloth.webp") center / 100% 100%, #373d42;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -2px 3px rgba(0, 0, 0, .35), inset -1px 0 1px rgba(0, 0, 0, .25);
 }
-.cover__label h1 { font-size: clamp(3.8rem, 8.5vw, 7rem); color: var(--graphite); margin-bottom: .5rem; }
-.cover__label p { font-size: 1.125rem; line-height: 1.4; max-width: 22em; }
-.cover__quote { position: absolute; right: 2.5rem; bottom: 5rem; max-width: 22rem; text-align: right; font-size: 1.75rem; color: #c9d4e4; transform: rotate(-2deg); pointer-events: none; }
-.cover__hint { position: absolute; left: 4.25rem; bottom: 1.3rem; font-size: 1.6rem; color: #c9d4e4; pointer-events: none; }
 
 /* ---------- drawing layer (pencil) ---------- */
 .ink { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; touch-action: none; }
-.page--cover .ink, .pencil-on .page.is-current .ink { pointer-events: auto; cursor: var(--pencil-cursor); }
+.pencil-on .page.is-current .ink { pointer-events: auto; cursor: var(--pencil-cursor); }
 
 /* ---------- contents ---------- */
-.contents { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1.5rem 1.2rem; max-width: 62rem; }
+.contents { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 1.6rem 1.7rem; }
 .contents button { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
 .thumb {
-  display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--page-edge);
-  box-shadow: 0 1px 2px rgba(20, 24, 26, .25);
+  display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #f7f6f2; padding: 5px;
+  box-shadow: 0 1px 1px rgba(34, 34, 33, .35), 1px 3px 6px rgba(34, 34, 33, .22);
   transform: rotate(var(--tilt, 0deg));
   transition: transform 220ms cubic-bezier(.3, 1.4, .5, 1), box-shadow 220ms;
 }
@@ -167,39 +207,47 @@ h1, h2, h3, p { margin: 0; }
 .contents li:nth-child(3n+2) { --tilt: .9deg; }
 .contents li:nth-child(4n) { --tilt: -.5deg; }
 .thumb img, .thumb svg { display: block; width: 100%; height: 100%; object-fit: cover; }
-.contents button:hover .thumb, .contents button:focus-visible .thumb { transform: translateY(-6px) rotate(0) scale(1.04); box-shadow: 0 14px 22px rgba(20, 24, 26, .3); }
+.contents button:focus-visible .thumb { transform: translateY(-6px) rotate(0) scale(1.04); box-shadow: 0 14px 22px rgba(34, 34, 33, .3); }
+/* prints lift under the mouse, but stay put on a touch screen and while a page is turning */
+@media (hover: hover) { .book:not(.turning) .contents button:hover .thumb { transform: translateY(-6px) rotate(0) scale(1.04); box-shadow: 0 14px 22px rgba(34, 34, 33, .3); } }
 .contents .hand { display: block; font-size: 1.55rem; color: var(--graphite); margin-top: .45rem; }
 .contents .pg { font-family: var(--hand); color: var(--blue); font-size: 1.3rem; margin-right: .3rem; }
 .contents button:hover .hand { color: var(--blue); }
 
 /* ---------- a drawing on its page ---------- */
 .page--art .page__inner { height: 100%; }
+@media (min-width: 761px) {
+  /* the drawing sits at the left, as tall as the page allows, with its caption beside it */
+  .page--art {
+    --pl: 4.6rem; --pr: 2.2rem; --cap: 15rem; --gap: 3.4rem;
+    --col: min(calc(var(--w) - var(--pl) - var(--pr) - var(--cap) - var(--gap)), calc((var(--h) - 5.4rem - 20px) * var(--r) + 20px));
+    padding: 2.8rem var(--pr) 2.6rem var(--pl); scrollbar-gutter: auto;
+  }
+  .page--art .art { grid-template-columns: var(--col) var(--cap); gap: var(--gap); }
+  .page--art .art__caption { padding-bottom: 2.6rem; }
+  .page--art .page__no { left: calc(var(--pl) + var(--col) + var(--gap)); transform: none; }
+}
 .art { margin: 0; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, 16rem); gap: 2.5rem; }
-.art__stage { container-type: size; display: grid; place-items: center; min-height: 0; height: 100%; perspective: 1100px; }
+.art__stage { container-type: size; display: grid; place-items: center start; min-height: 0; height: 100%; }
 .frame {
-  position: relative; width: min(100cqw, calc(100cqh * var(--r))); aspect-ratio: var(--r);
-  background: var(--page-edge);
-  box-shadow: 0 3px 6px rgba(20, 24, 26, .28);
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 500ms cubic-bezier(.2, .8, .2, 1);
-  will-change: transform;
+  /* the border sits outside the drawing, so nothing of the photo is cropped */
+  --b: 10px; position: relative; box-sizing: content-box; width: min(100cqw - 2 * var(--b), calc((100cqh - 2 * var(--b)) * var(--r))); aspect-ratio: var(--r);
+  background: #fbfbf9; padding: var(--b);
+  box-shadow: 0 0 0 .5px rgba(70, 62, 48, .16), 1px 1px 1.5px rgba(62, 50, 32, .28), 4px 5px 7px -1px rgba(62, 50, 32, .2);
 }
-.frame.is-tilting { transition: transform 80ms linear; }
 .frame > img, .frame > svg, .frame > video { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* light catching the surface as you move over it */
-.frame::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 300ms;
-  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .22), transparent 45%);
-}
-.frame.is-tilting::after { opacity: 1; }
 /* strips of tape on paper drawings */
-.frame--paper .tape { position: absolute; top: -12px; width: 88px; height: 26px; z-index: 1; background: rgba(244, 243, 238, .6); }
-.frame--paper .tape:first-child { left: -22px; transform: rotate(-32deg); }
-.frame--paper .tape:nth-child(2) { right: -22px; transform: rotate(31deg); }
-.frame--ipad { border-radius: 6px; overflow: hidden; }
+.frame--paper .tape {
+  position: absolute; top: -12px; width: 98px; height: 27px; z-index: 1;
+  background: url("assets/ui/tape1.webp") center / 100% 100%;
+  filter: drop-shadow(0 1px 1px rgba(34, 34, 33, .22));
+}
+.frame--paper .tape:first-child { left: -30px; transform: rotate(-32deg); }
+.frame--paper .tape:nth-child(2) { background-image: url("assets/ui/tape2.webp"); right: -30px; transform: rotate(31deg); }
+.frame--ipad { --b: 0px; border-radius: 6px; overflow: hidden; }
 
 .art__caption { display: flex; flex-direction: column; justify-content: flex-end; gap: .6rem; padding-bottom: .5rem; }
-.art__caption h2.hand { font-size: clamp(2.4rem, 3.6vw, 3.4rem); margin: 0; }
+.art__caption h2.hand { font-size: clamp(2.3rem, 3.1vw, 2.95rem); margin: 0; }
 .art__caption p { color: var(--graphite-soft); font-size: .9375rem; }
 .art__count { font-family: var(--hand); font-size: 1.5rem; color: var(--blue); }
 .link-btn { align-self: flex-start; border: 0; background: none; padding: 0; margin-top: .6rem; font-size: .9375rem; text-decoration: underline; text-decoration-color: var(--blue); text-underline-offset: .25em; }
@@ -207,8 +255,17 @@ h1, h2, h3, p { margin: 0; }
 .btn:hover { background: var(--graphite); color: var(--chalk); }
 
 /* ---------- projects ---------- */
-.plist { list-style: none; margin: 1.75rem 0 0; padding: 0; max-width: 52rem; }
-.project { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .25rem 1.5rem; padding: 1.4rem 0; border-top: 1.5px dashed rgba(36, 80, 143, .4); }
+.plist { list-style: none; margin: 1.75rem 0 0; padding: 0; max-width: 60rem; }
+/* the year, the name under it, then the picture beside the description */
+.project { --pic: 17rem; display: grid; grid-template-columns: var(--pic) minmax(0, 1fr); column-gap: 2rem; padding: 1.5rem .4rem 1.9rem 0; border-top: 1.5px dashed rgba(43, 79, 134, .4); }
+.project__year, .project h3, .project__text:nth-child(3) { grid-column: 1 / -1; }
+.project .snap { grid-column: 1; grid-row: 3; margin: 1.1rem 0 0 .2rem; }
+.project__text { grid-row: 3; margin-top: .85rem; }
+@media (min-width: 761px) {
+  .plist--right .project, .plist--alternate .project:nth-child(even) { grid-template-columns: minmax(0, 1fr) var(--pic); }
+  :is(.plist--right .project, .plist--alternate .project:nth-child(even)) .snap { grid-column: 2; }
+  :is(.plist--right .project, .plist--alternate .project:nth-child(even)) .snap + .project__text { grid-column: 1; }
+}
 .project__year { font-family: var(--hand); font-size: 1.6rem; color: var(--blue); line-height: 1.2; }
 .project h3 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; }
 .project p { color: var(--graphite-soft); max-width: 36em; margin: .2rem 0 .6rem; }
@@ -217,27 +274,59 @@ h1, h2, h3, p { margin: 0; }
 .project__links { display: flex; gap: 1rem; font-weight: 600; }
 
 /* ---------- about ---------- */
-.about { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem 3.5rem; margin-top: 1.25rem; }
-.about__text p { font-size: 1.1875rem; line-height: 1.5; max-width: 30em; }
-.about__text p + p { margin-top: .9em; }
-.about__mail { display: inline-block; margin-top: 2rem; font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 600; letter-spacing: -.02em; }
-.about__links { list-style: none; padding: 0; margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
-.about dl { margin: 0; display: grid; gap: 1.5rem; align-content: start; }
-.about dt { font-family: var(--hand); font-size: 1.9rem; line-height: 1; color: var(--blue); }
-.about dd { margin: .3rem 0 0; }
-.about dd ul { list-style: none; margin: 0; padding: 0; }
-.about dd li { padding: .25rem 0; border-bottom: 1px dashed rgba(36, 80, 143, .35); }
+.about { display: grid; grid-template-columns: minmax(0, 1fr) 14.5rem; gap: 1.6rem 4rem; margin-top: .75rem; }
+.about__text p { font-size: 1.0625rem; line-height: 1.5; max-width: 34em; }
+.about__text p:first-child { font-size: 1.3rem; line-height: 1.4; font-weight: 500; max-width: 26em; }
+.about__text p + p { margin-top: .8em; }
+.about__mail { display: inline-block; margin-top: 1.1rem; font-size: clamp(1.25rem, 2.2vw, 1.6rem); font-weight: 600; letter-spacing: -.02em; }
+.about__links { list-style: none; padding: 0; margin: .7rem 0 0; display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-size: .95rem; }
+.about dl { grid-column: 1 / -1; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 2.5rem; padding-top: 1.1rem; border-top: 1.5px dashed rgba(43, 79, 134, .4); }
+.about dt { font-family: var(--hand); font-size: 1.65rem; line-height: 1; color: var(--blue); }
+.about dd { margin: .35rem 0 0; font-size: .95rem; line-height: 1.45; }
+
+/* a printed picture held by one strip of tape: project screenshots, and the photo on About */
+.snap { position: relative; display: block; align-self: start; padding: 6px; background: #fbfbf9; transform: rotate(var(--tilt, 1deg)); box-shadow: 0 0 0 .5px rgba(70, 62, 48, .16), 1px 1px 1.5px rgba(62, 50, 32, .28), 4px 5px 7px -1px rgba(62, 50, 32, .2); }
+.snap img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 0; }
+.snap__tape { position: absolute; z-index: 1; top: -12px; left: 50%; width: 76px; height: 21px; margin-left: -38px; transform: rotate(-3deg); background: url("assets/ui/tape1.webp") center / 100% 100%; filter: drop-shadow(0 1px 1px rgba(34, 34, 33, .22)); }
+.project:nth-child(even) .snap { --tilt: -.8deg; }
+.project:nth-child(even) .snap__tape { transform: rotate(4deg); background-image: url("assets/ui/tape2.webp"); }
+.snap:any-link { text-decoration: none; }
+.about__photo { --tilt: 2deg; margin-top: .4rem; padding: 9px; }
+.about__photo img { aspect-ratio: 1; height: auto; }
+/* the page can be narrow in a wide window (the book keeps its shape), so these go by the page's own width */
+@media (min-width: 761px) {
+  .plist, .page[aria-label="About"] .page__inner { container-type: inline-size; }
+  @container (max-width: 50rem) {
+    .project { --pic: 15rem; column-gap: 1.7rem; }
+    .about { grid-template-columns: minmax(0, 1fr) 11.5rem; gap: 1.3rem 2.4rem; }
+    .about__text p { font-size: 1rem; }
+    .about__text p:first-child { font-size: 1.2rem; }
+  }
+  @container (max-width: 40rem) {
+    .project { --pic: 12.5rem; column-gap: 1.5rem; }
+    .project__year { font-size: 1.4rem; }
+    .project h3 { font-size: 1.3rem; }
+    .project p { font-size: 1rem; line-height: 1.45; }
+    .about { grid-template-columns: minmax(0, 1fr) 9.5rem; gap: 1.2rem 1.8rem; }
+    .about dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .about dl > :last-child { grid-column: 1 / -1; }
+  }
+  @container (max-width: 30rem) {
+    .project { --pic: 9.5rem; column-gap: 1.2rem; }
+    .about { grid-template-columns: minmax(0, 1fr) 8rem; column-gap: 1.4rem; }
+  }
+}
 
 /* ---------- the pencil on the desk ---------- */
-.tools { position: absolute; right: 1.25rem; bottom: 2.75rem; width: 8rem; display: flex; flex-direction: column; align-items: center; gap: .4rem;
+.tools { position: absolute; right: calc(100vw - var(--bx) - var(--w) - 9.4rem); bottom: max(.8rem, calc(52svh - 20.5rem)); width: 8rem; display: flex; flex-direction: column; align-items: center; gap: .4rem;
   /* reaches up past the lying pencil, so the whole spot is one target */
   padding-top: 7.5rem; cursor: pointer; }
 .pencil-hint { pointer-events: auto; }
-.pencil-on .tools:not(:has(.erase:hover, .smooth:hover)):hover .pencil-hint { color: #fff; background-size: 100% 8px; }
+.pencil-on .tools:not(:has(.erase:hover, .smooth:hover)):hover .pencil-hint { color: #111; background-size: 100% 8px; }
 .pencil {
   width: 190px; height: 20px; padding: 0; border: 0; background: none;
   transform: rotate(-72deg) translateX(10px);
-  filter: drop-shadow(3px 5px 3px rgba(20, 24, 26, .35));
+  filter: drop-shadow(-.5px 1px .3px rgba(48, 38, 24, .6)) drop-shadow(-2.2px 3.4px .7px rgba(48, 38, 24, .42)); /* it lies on the desk, so its shadow is short and hard */
   transition: transform 380ms cubic-bezier(.3, 1.5, .5, 1), opacity 250ms;
   margin-bottom: 5.5rem;
 }
@@ -253,7 +342,7 @@ h1, h2, h3, p { margin: 0; }
 .pen-shadow__offset { transform: translate(16px, 20px); transition: transform 140ms ease-out; }
 .pen-shadow svg {
   display: block; position: absolute; left: 0; top: -6px;
-  fill: rgba(20, 24, 26, .26); filter: blur(3px);
+  fill: rgba(34, 34, 33, .26); filter: blur(3px);
   transform: rotate(-45deg); transform-origin: 0 6px;
   transition: transform 180ms ease-out, filter 140ms ease-out, fill 140ms;
 }
@@ -265,16 +354,16 @@ h1, h2, h3, p { margin: 0; }
 .pen-shadow.is-over-book .pen-shadow__offset { transform: translate(7px, 9px); }
 /* pressing the tip to the paper: the shadow meets the tip and sharpens */
 .pen-shadow.is-pressed .pen-shadow__offset, .pen-shadow.is-pressed.is-over-book .pen-shadow__offset { transform: translate(2px, 3px); }
-.pen-shadow.is-pressed svg { filter: blur(1.2px); fill: rgba(20, 24, 26, .36); }
+.pen-shadow.is-pressed svg { filter: blur(1.2px); fill: rgba(34, 34, 33, .36); }
 @media (pointer: coarse) { .pen-shadow { display: none; } }
-.pencil-hint { font-size: 1.6rem; color: #eceeed; transform: rotate(-4deg); }
-.erase { white-space: nowrap; border: 0; background: none; padding: 0; font-family: var(--hand); font-size: 1.5rem; color: #eceeed; text-decoration: none; }
+.pencil-hint { font-size: 1.6rem; color: var(--desk-ink); transform: rotate(-4deg); }
+.erase { white-space: nowrap; border: 0; background: none; padding: 0; font-family: var(--hand); font-size: 1.5rem; color: var(--desk-ink); text-decoration: none; }
 /* keeps its space while hidden, so the pencil never shifts when it appears */
 .erase[hidden] { display: inline; visibility: hidden; }
 
 /* ---------- phones ---------- */
 @media (max-width: 760px) {
-  .desk { padding: 3.25rem .5rem 4.25rem 1.6rem; }
+  .desk { --w: calc(100vw - 3rem); --h: calc(100svh - 7.9rem); }
   .desk__hint { display: none; }
   .page { padding: 2.25rem 1.1rem 3.75rem 2.6rem; }
   .back { display: none; } /* phones turn pages by swiping */
@@ -283,40 +372,40 @@ h1, h2, h3, p { margin: 0; }
   .tabs a:hover { transform: translateY(-2px); }
   .tabs a[aria-current="true"] { transform: translateY(6px); }
   .tools { top: .55rem; right: .75rem; bottom: auto; width: auto; flex-direction: row; gap: .75rem; padding-top: 0; }
-  .pencil { width: 120px; height: 13px; margin: 0; transform: none; }
+  .pencil { width: 120px; height: 13px; margin: 0; transform: none; filter: drop-shadow(.6px .8px .3px rgba(48, 38, 24, .6)) drop-shadow(1.6px 2.4px .6px rgba(48, 38, 24, .42)); }
   .pencil:hover { transform: none; }
-  .pencil[aria-pressed="true"] { transform: none; }
+  .pencil[aria-pressed="true"] { transform: none; filter: none; }
   .pencil-hint { font-size: 1.35rem; order: -1; }
-  .cover__label { left: 1rem; right: 1rem; top: 14%; max-width: none; padding: 1.25rem 1.25rem 1.4rem; }
-  .cover__quote { left: 1.25rem; right: 1.25rem; bottom: 4.5rem; font-size: 1.5rem; }
-  .cover__hint { left: 2.6rem; right: 5rem; font-size: 1.35rem; }
+  .cover-current .corner::after { right: 1.3rem; bottom: 1.1rem; }
   .art { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 1rem; }
   .art__caption { padding: 0; }
-  .about, .project { grid-template-columns: 1fr; }
+  .about, .project, .about dl { grid-template-columns: minmax(0, 1fr); }
+  .project .snap { margin: 1.1rem .3rem .2rem 0; }
+  .project__text { grid-row: auto; }
+  .about__photo { grid-row: 1; width: 11rem; margin: 1rem 0 0 .3rem; }
   .contents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .book, .spiral.jiggle, .writing { animation: none; }
-  .frame, .thumb, .tabs a, .pencil { transition: none; }
+  .book, .writing { animation: none; }
+  .thumb, .tabs a, .pencil { transition: none; }
 }
 
-/* keep the focus ring on the visible dog-ear, not the whole hit area */
-.corner:focus-visible { outline: none; }
-.corner:focus-visible::before { outline: 2.5px solid var(--blue); outline-offset: 2px; }
+.corner:focus-visible { outline-offset: -8px; }
 @media (max-width: 760px) {
-  .page__no { left: auto; right: 4.25rem; transform: none; }
+  .page__no { left: 2.9rem; transform: none; }
 }
 
 /* ---------- hard cover ---------- */
-.page--cover { transform-origin: 0 50%; border-radius: 0 7px 7px 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), inset -4px -4px 0 rgba(0, 0, 0, .22); }
-.cover__inside { display: none; position: absolute; inset: 0; z-index: 30; background: #747a7e var(--noise); box-shadow: inset 0 0 40px rgba(0, 0, 0, .25); }
+/* the hinge is the wire, half a rem outside the board */
+.page--cover { transform-origin: calc(var(--u) * -.5) 50%; }
+.cover__inside { display: none; position: absolute; inset: -6px -10px -6px 0; z-index: 30; border-radius: 2px 3px 3px 2px; background: var(--lining), url("assets/ui/linen.webp?v=7") 0 0 / var(--grain), #cfcac0; box-shadow: 0 0 0 1px #8b867b; }
 .page--cover.flipped .cover__inside { display: block; }
 .book.hard .pages { overflow: visible; }
 .book.hard .flap-wrap { display: none; }
 .cover-current .corner::after {
-  content: "open ›"; position: absolute; right: 1rem; bottom: .8rem;
-  font-family: var(--hand); font-size: 1.7rem; line-height: 1; color: var(--chalk); opacity: .85;
+  content: "open ›"; position: absolute; right: 2.2rem; bottom: 1.5rem; white-space: nowrap;
+  font-family: var(--hand); font-size: 1.55rem; line-height: 1; color: var(--chalk);
   transition: transform 200ms ease;
 }
 .cover-current .corner:hover::after { transform: translateX(4px); }
@@ -329,111 +418,100 @@ h1, h2, h3, p { margin: 0; }
 .device-head h2.hand { margin: -.25rem 0 0; }
 .device-wrap { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; margin-top: .75rem; }
 .device {
-  --bezel: clamp(10px, 1.7cqw, 18px);
+  --bezel: clamp(11px, 3.3cqmin, 24px);
+  --rim: 2px;
   position: relative; width: min(100cqw - 16px, calc((100cqh - 16px) * 1.4)); aspect-ratio: 1.4;
-  padding: var(--bezel); border-radius: calc(var(--bezel) * 1.9);
-  background: #1b1c1e;
+  padding: var(--bezel); border-radius: calc(var(--bezel) * 1.95);
+  /* silver aluminium, catching the light on its top left edge */
+  background: linear-gradient(128deg, #fbfaf6, #d9d7d1 22%, #bdbbb5 55%, #8f8d88 82%, #a9a7a1);
 }
-.device__cam { position: absolute; left: calc(var(--bezel) / 2 - 3px); top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #2d3034; box-shadow: inset 0 0 0 1px #0c0d0e; }
-.screen { position: relative; width: 100%; height: 100%; border-radius: var(--bezel); overflow: hidden; background: #1a1b1d; color: #ececec; font-size: .875rem; }
-.status { position: absolute; inset: 0 0 auto; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: .4rem 1.1rem; font-size: .72rem; font-weight: 600; color: #e6e6e6; pointer-events: none; }
+/* the front is one sheet of black glass, sunk a hair into the metal */
+.device__glass { position: absolute; inset: var(--rim); border-radius: calc(var(--bezel) * 1.95 - var(--rim)); background: #0a0a0b; box-shadow: 0 0 0 .5px #2b2a28, inset 0 0 1.5px .5px #000, inset .5px .5px 0 .5px rgba(255, 255, 255, .09); }
+/* the volume buttons, just showing past the edge */
+.device::before { content: ""; position: absolute; left: 9%; top: -1.5px; width: 9%; height: 2px; border-radius: 1px 1px 0 0; background: linear-gradient(90deg, #cbc9c3 46%, transparent 46% 54%, #cbc9c3 54%); }
+.device__cam { position: absolute; left: calc(var(--bezel) / 2 - 2.5px); top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: radial-gradient(circle at 38% 35%, #3d4a63 0 12%, #171b24 34%, #0b0c10 70%); box-shadow: 0 0 0 .5px #1c1d20; }
+.screen { position: relative; width: 100%; height: 100%; border-radius: calc(var(--bezel) * .95); overflow: hidden; background: #1c1c1d; color: #e9e7e3; font-size: clamp(11.5px, 1.75cqmin, 17px); } /* text in here is sized to the device, not the page */
+.status { position: absolute; inset: 0 0 auto; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: .4rem 1.1rem; font-size: .84em; font-weight: 500; color: #dcdad6; pointer-events: none; }
 .status__right { display: flex; align-items: center; gap: .35rem; }
-.battery { position: relative; width: 22px; height: 10px; border: 1.3px solid #dcdcdc; border-radius: 3px; }
-.battery span { position: absolute; inset: 1.3px; background: #dcdcdc; border-radius: 1px; }
-.gallery { position: absolute; inset: 0; overflow: auto; padding: 2rem 1.4rem 1.4rem; scrollbar-width: thin; scrollbar-color: #444 transparent; }
+.battery { position: relative; width: 1.7em; height: .8em; border: 1px solid #dcdcdc; border-radius: 3px; }
+.battery span { position: absolute; inset: 1px; background: #dcdcdc; border-radius: 1px; }
+.gallery { position: absolute; inset: 0; overflow: auto; padding: 2rem 1.4rem 1.4rem; scrollbar-width: none; }
+.gallery::-webkit-scrollbar { display: none; }
 .gallery__bar { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1rem; }
-.gallery__title { font-size: 1.45rem; font-weight: 700; letter-spacing: -.01em; }
-.gallery__count { color: #9a9da1; font-size: .78rem; }
+.gallery__title { font-size: 1.4em; font-weight: 600; letter-spacing: -.01em; }
+.gallery__count { color: #9a9da1; font-size: .88em; }
 .gallery__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem 1.6rem; padding: 0 1.2rem; }
-.tile { border: 0; background: none; padding: 0; color: inherit; text-align: center; }
-.tile__art { display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 4px; box-shadow: 0 3px 8px rgba(0, 0, 0, .55); transition: transform 220ms cubic-bezier(.3, 1.4, .5, 1); }
+.tile { align-self: start; border: 0; background: none; padding: 0; color: inherit; text-align: center; }
+.tile__art { display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 3px; transition: transform 220ms cubic-bezier(.3, 1.4, .5, 1); }
 .tile__art img, .tile__art svg { display: block; width: 100%; height: 100%; object-fit: cover; }
 .tile:hover .tile__art, .tile:focus-visible .tile__art { transform: scale(1.05); }
-.tile__title { display: block; margin-top: .5rem; font-size: .8rem; font-weight: 600; }
-.tile__meta { display: block; font-size: .7rem; color: #8e9195; }
-.view { position: absolute; inset: 0; z-index: 2; background: #0f1011; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.tile__title { display: block; margin-top: .45rem; font-size: .94em; font-weight: 500; }
+.tile__meta { display: block; font-size: .84em; color: #8e9195; }
+.view { position: absolute; inset: 0 0 -2px; z-index: 2; background: #0f1011; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .view[hidden] { display: none; }
 .view__bar { display: flex; align-items: center; gap: 1rem; padding: 1.75rem 1rem .5rem; }
-.view__title { flex: 1; text-align: center; font-weight: 600; }
-.view__count { color: #9a9da1; font-size: .78rem; min-width: 5.5rem; text-align: right; }
-.view__btn { border: 0; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #eee; padding: .35rem .85rem; font-size: .78rem; font-weight: 600; }
-.view__btn:hover { background: rgba(255, 255, 255, .22); }
+.view__title { flex: 1; text-align: center; font-weight: 500; }
+.view__count { color: #9a9da1; font-size: .88em; min-width: 5.5rem; text-align: right; }
+.view__btn { border: 0; border-radius: 6px; background: none; color: #e9e7e3; padding: .35rem .5rem; font-size: 1em; font-weight: 500; white-space: nowrap; }
+.view__btn:hover { background: rgba(255, 255, 255, .1); }
 .view__btn[hidden] { display: none; }
 .view__art { position: relative; min-height: 0; margin: 0 3.2rem; display: grid; place-items: center; overflow: hidden; touch-action: pan-y; cursor: grab; }
 .view__art > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
-.view__nav { position: absolute; top: 50%; width: 2.3rem; height: 2.3rem; margin-top: -1.15rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #eee; font-size: 1.5rem; line-height: 1; }
-.view__nav:hover { background: rgba(255, 255, 255, .24); }
+.view__nav { position: absolute; top: 50%; width: 2.3rem; height: 2.3rem; margin-top: -1.15rem; border: 0; border-radius: 50%; background: none; color: #bdbab5; font-size: 1.35rem; line-height: 1; }
+.view__nav:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 .view__nav--prev { left: .6rem; }
 .view__nav--next { right: .6rem; }
 .view__foot { display: flex; justify-content: center; min-height: 2.75rem; padding: .5rem; }
 .screen :focus-visible { outline-color: #8fb3ea; }
 
-@media (max-width: 760px) {
-  .device { width: min(100cqw - 10px, calc((100cqh - 10px) * .74)); aspect-ratio: .74; }
-  .device__cam { left: 50%; top: calc(var(--bezel) / 2 - 3px); margin: 0 0 0 -3px; }
-  .gallery__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .view__art { margin: 0 .5rem; }
-  .view__nav { top: auto; bottom: .55rem; margin: 0; }
-}
 
 /* ---------- the iPad as a real object ---------- */
 @property --tx { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
 @property --ty { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
-@property --gx { syntax: "<percentage>"; inherits: true; initial-value: 30%; }
-@property --gy { syntax: "<percentage>"; inherits: true; initial-value: 25%; }
+@property --gx { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+@property --gy { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
 .device {
   transform-style: preserve-3d;
   transform: perspective(1500px) rotateX(var(--tx)) rotateY(var(--ty));
   transition: --tx 700ms cubic-bezier(.2, .8, .2, 1), --ty 700ms cubic-bezier(.2, .8, .2, 1), --gx 700ms ease, --gy 700ms ease;
-  box-shadow: inset 0 0 0 1.5px #a3a9ae, inset 0 0 0 3px #2c2f33;
 }
 .device.is-leaning { transition-duration: 120ms; }
-/* the aluminium body: a thin even rim with a slight lip below */
+/* a slab a few millimetres thick lying on the cloth, its shadow falling down and to the right like the book's */
 @property --ex { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --ey { syntax: "<number>"; inherits: true; initial-value: 1; }
 .device.device {
   transition: --tx 700ms cubic-bezier(.2, .8, .2, 1), --ty 700ms cubic-bezier(.2, .8, .2, 1), --gx 700ms ease, --gy 700ms ease, --ex 700ms ease, --ey 700ms ease;
   box-shadow:
-    inset 0 0 0 1.5px #a9afb4, inset 0 0 0 3px #2a2d31,
-    /* an even, thin aluminium rim all round */
-    0 0 0 1.5px #b4babe,
-    /* and a slight lip below it, so it reads as a slab rather than a sticker */
-    calc(var(--ex) * 1px) calc(var(--ey) * 1.5px) 0 1.5px #8a9095,
-    calc(var(--ex) * 2px) calc(var(--ey) * 2.5px) 0 1px #62686d,
-    calc(var(--ex) * 8px) calc(var(--ey) * 12px + 4px) 22px rgba(20, 24, 26, .38),
-    calc(var(--ex) * 2px) calc(var(--ey) * 4px + 1px) 4px rgba(20, 24, 26, .3);
+    inset -.5px -.5px .5px rgba(60, 57, 50, .55), inset .5px .5px .5px rgba(255, 255, 255, .9),
+    calc(var(--ex) * 1px + .5px) calc(var(--ey) * 1px) 0 0 #7d7b75,
+    calc(var(--ex) * 1px + 1px) calc(var(--ey) * 2px) 1.5px rgba(8, 8, 7, .8),
+    calc(var(--ex) * 6px + 5px) calc(var(--ey) * 7px) 5px 0 rgba(4, 5, 6, .72),
+    calc(var(--ex) * 10px + 11px) calc(var(--ey) * 15px) 15px 0 rgba(4, 5, 6, .55);
 }
 .device.is-leaning { transition-duration: 120ms; }
-.screen { transform: translateZ(.5px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07); }
+.screen { transform: translateZ(.5px); }
 .device__cam { transform: translateZ(.6px); }
-/* glare on the glass */
-.glare {
-  position: absolute; inset: 0; z-index: 6; pointer-events: none; mix-blend-mode: screen;
-  background:
-    linear-gradient(118deg, transparent 0 32%, rgba(255, 255, 255, .16) 42%, rgba(255, 255, 255, .05) 49%, transparent 58%) var(--gx) var(--gy) / 260% 260% no-repeat,
-    linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 22%);
-}
+/* the desk's sun rays carrying on across the glass, at the same angles; it slides a little as you move */
+.glare { position: absolute; inset: var(--rim); z-index: 6; pointer-events: none; transform: translateZ(1px); border-radius: calc(var(--bezel) * 1.95 - var(--rim)); background: url("assets/ui/glass.webp?v=3") var(--gx) var(--gy) / 116% 116% no-repeat; }
 .device-wrap { padding: 10px 24px 34px; }
 
 /* ---------- option: the sketchbook closes and the iPad is set down on it ---------- */
 .desk-ipad {
-  position: absolute; z-index: 60; inset: 1.5rem 10rem 2.25rem 3.25rem;
+  position: absolute; z-index: 60; inset: calc((100svh - var(--h)) / 2) calc(100vw - var(--bx) - var(--w)) calc((100svh - var(--h)) / 2) var(--bx);
   display: grid; place-items: center; container-type: size;
   pointer-events: none; opacity: 0;
   transform: translateY(-46px) scale(1.07);
   transition: transform 450ms cubic-bezier(.5, 0, .75, 0), opacity 300ms ease 150ms;
 }
-.desk-ipad__holder { position: relative; width: min(100cqw - 150px, calc((100cqh - 120px) * 1.4), 960px); aspect-ratio: 1.4; }
+.desk-ipad__holder { position: relative; aspect-ratio: 1.4; }
 .desk-ipad .device { width: 100%; height: 100%; }
 /* lowered onto the closed book: drops in, then settles */
-.ipad-mode .desk-ipad { transform: none; opacity: 1; pointer-events: auto; transition: transform 620ms cubic-bezier(.2, 1.25, .4, 1), opacity 220ms ease; }
+.ipad-mode .desk-ipad { transform: none; opacity: 1; pointer-events: auto; transition: transform 1100ms cubic-bezier(.25, 1.06, .4, 1), opacity 480ms ease; }
 .ipad-mode .desk__hint { opacity: 0; }
 .ipad-mode .corner, .ipad-mode .back { visibility: hidden; }
-.ipad-mode .cover__hint { opacity: 0; }
 
 @media (max-width: 760px) {
-  .desk-ipad { inset: 3.25rem .5rem 4.25rem 1.6rem; }
-  .desk-ipad__holder { width: min(100cqw - 16px, calc((100cqh - 16px) * .74)); aspect-ratio: .74; }
+  .desk-ipad { inset: 3.4rem 1rem 4.5rem 2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .device { transition: none; }
@@ -444,22 +522,22 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- the cover has board thickness ---------- */
 .page--cover, .page--cover.is-top { overflow: visible; transform-style: preserve-3d; }
 .cover__inside { transform: translateZ(-1px); }
-.cover__shade { position: absolute; inset: 0; z-index: 31; background: #000; opacity: 0; pointer-events: none; border-radius: inherit; transform: translateZ(.6px); }
+.cover__shade { position: absolute; inset: 0; z-index: 31; background: #000; opacity: 0; pointer-events: none; transform: translateZ(.6px); }
 /* a strip standing at right angles to the board: its free edge, seen as the cover swings */
-.cover__edge { position: absolute; pointer-events: none; background: repeating-linear-gradient(90deg, #a3a7a6 0 1.5px, #8e9392 1.5px 3px), #9a9e9d; box-shadow: inset 2px 0 0 #3a3e42, inset -2px 0 0 #3a3e42; }
-.cover__edge--side { left: 100%; top: 0; width: 10px; height: 100%; transform-origin: left center; transform: rotateY(90deg); }
+.cover__edge { position: absolute; pointer-events: none; background: linear-gradient(90deg, #30363b, #4a5157 50%, #cfc8b7); }
+.cover__edge--side { left: 100%; top: 0; width: 8px; height: 100%; transform-origin: left center; transform: rotateY(90deg); }
 
 /* while you hold the pencil, it is your cursor everywhere; it only draws on the pages */
 body.pencil-on, body.pencil-on * { cursor: var(--pencil-cursor) !important; }
 
 /* smoothing slider: only while you hold the pencil, but its space is always kept so nothing shifts */
-.smooth { display: flex; flex-direction: column; align-items: center; gap: .25rem; font-size: 1.4rem; color: #eceeed; visibility: hidden; }
+.smooth { display: flex; flex-direction: column; align-items: center; gap: .25rem; font-size: 1.4rem; color: var(--desk-ink); visibility: hidden; }
 .pencil-on .smooth { visibility: visible; }
 .smooth input { -webkit-appearance: none; appearance: none; width: 7rem; height: 18px; background: none; margin: 0; }
-.smooth input::-webkit-slider-runnable-track { height: 2px; background: #eceeed; border-radius: 2px; }
-.smooth input::-moz-range-track { height: 2px; background: #eceeed; border-radius: 2px; }
-.smooth input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: var(--graphite); box-shadow: 0 0 0 2px #eceeed; }
-.smooth input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--graphite); box-shadow: 0 0 0 2px #eceeed; }
+.smooth input::-webkit-slider-runnable-track { height: 2px; background: #6b6b67; border-radius: 2px; }
+.smooth input::-moz-range-track { height: 2px; background: #6b6b67; border-radius: 2px; }
+.smooth input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: var(--graphite); box-shadow: 0 0 0 2px #f3f2ee; }
+.smooth input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--graphite); box-shadow: 0 0 0 2px #f3f2ee; }
 @media (max-width: 760px) { .smooth { display: none; } }
 
 /* the smoothing slider is grabbed by hand, even while holding the pencil */
@@ -472,43 +550,33 @@ body.pencil-on .smooth input:active, .smooth input:active { cursor: grabbing !im
 body { -webkit-user-select: none; user-select: none; }
 .about__text, .about dd, .plist, .lede { -webkit-user-select: text; user-select: text; }
 
-/* links sit in the right-hand column as a compact row-wrapped list */
-.about dd .about__links { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; margin: .3rem 0 0; }
-.about dd .about__links li { border: 0; padding: .15rem 0; }
-/* tighter About so it all fits on one page */
-.about { margin-top: .75rem; gap: 1.5rem 3rem; }
-.about__text p { font-size: 1.0625rem; line-height: 1.5; }
-.about__mail { margin-top: 1.25rem; font-size: clamp(1.25rem, 2.4vw, 1.75rem); }
-.about dl { gap: .9rem; }
-.about dt { font-size: 1.65rem; }
-.about dd li { padding: .12rem 0; font-size: .95rem; }
-
 /* ---------- pencil-drawn underlines under handwriting ---------- */
-.back, .erase, .pencil-hint {
-  --ul: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M2 5.4c11-1.9 24 .8 37-.5s27-2.3 43-.9 24 1.6 36-.8' fill='none' stroke='%23eceeed' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+.back, .erase, .pencil-hint, .turn-ipad {
+  --ul: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M2 5.4c11-1.9 24 .8 37-.5s27-2.3 43-.9 24 1.6 36-.8' fill='none' stroke='%234b4b48' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   background-image: var(--ul); background-repeat: no-repeat; background-position: left bottom;
   background-size: 0% 8px; padding-bottom: 7px;
   transition: background-size 340ms cubic-bezier(.3, .7, .3, 1), color 150ms;
 }
 /* drawn in on hover; "rub out this page" keeps its line */
-.back:hover, .back:focus-visible { background-size: 100% 8px; }
+.back:hover, .back:focus-visible, .turn-ipad:hover, .turn-ipad:focus-visible { background-size: 100% 8px; }
 .erase { background-size: 100% 8px; }
-.erase:hover { color: #fff; }
+.erase:hover { color: #111; }
 
-.back { padding-bottom: 4px; top: calc(100% + 3px); }
+.back { padding-bottom: 5px; top: calc(100% + 1.05rem); }
 
 /* ---------- phones: breathing room around and inside the book ---------- */
 @media (max-width: 760px) {
-  .desk { padding: 3.4rem 1rem 4.5rem 2rem; }
+  .desk { padding: 3.4rem 1rem 4.5rem 2rem; align-items: start; }
   .page { padding: 2.25rem 1.5rem 3.75rem 2.9rem; }
   .page--cover { padding: 0; }
   .tools { top: .8rem; right: 1rem; gap: .6rem; align-items: center; }
   .pencil-hint { white-space: nowrap; }
   /* tape stays on the page instead of hanging off its edge */
-  .frame--paper .tape { width: 64px; height: 20px; top: -9px; }
+  .frame--paper .tape { width: 68px; height: 19px; top: -9px; }
   .frame--paper .tape:first-child { left: -12px; }
   .frame--paper .tape:nth-child(2) { right: -12px; }
   .art { gap: 1.1rem; }
+  .art__stage { place-items: center; }
   .art__stage { padding: 0 .4rem; }
   .project { padding: 1.2rem 0; }
   .about { gap: 1.25rem; }
@@ -518,3 +586,256 @@ body { -webkit-user-select: none; user-select: none; }
   /* on phones the rub-out link sits just under the pencil row instead of taking space in it */
   .erase { position: absolute; top: 100%; right: 0; margin-top: .2rem; font-size: 1.3rem; }
 }
+
+/* smaller desktop windows */
+@media (max-width: 1180px) and (min-width: 761px) {
+  .page--art { --cap: 10.5rem; --gap: 1.5rem; }
+}
+@media (max-height: 820px) and (min-width: 761px) {
+  .tabs { top: 3%; gap: .25rem; }
+  .tabs a { padding: .5rem 1.1rem .4rem 1.25rem; }
+  .pencil { width: 160px; height: 17px; margin-bottom: 4.6rem; }
+  .tools { padding-top: 5rem; }
+}
+/* on pages that scroll, a page number would sit on top of the text */
+.page[aria-label="Projects"] .page__no, .page[aria-label="About"] .page__no, .page[aria-label$="contents"] .page__no { display: none; }
+
+/* narrower windows */
+@media (max-width: 1000px) and (min-width: 761px) {
+  .page--art { --pl: 3.1rem; --pr: 1.2rem; --cap: 8.6rem; --gap: 1.1rem; }
+  .page--art .art__caption h2.hand { font-size: 2.1rem; }
+  /* a drawing wider than it is tall gets the full width, with its caption underneath */
+  .page--wide { --cap: 0rem; --gap: 0rem; --pr: 2rem; }
+  .page--wide .art { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: .9rem; }
+  .page--wide .art__caption { padding-bottom: 0; gap: .3rem; }
+  .page--wide .page__no { display: none; }
+  .back { left: .5rem; }
+  .desk__hint { text-align: right; }
+  .page[aria-label="About"] .page__no { display: none; }
+  .tabs { gap: .2rem; }
+  .tabs a { font-size: 1.65rem; padding: .45rem 1rem .35rem 1.1rem; }
+  .pencil { width: 138px; height: 15px; margin-bottom: 3.9rem; }
+  .tools { padding-top: 4rem; }
+}
+
+/* ---------- the iPad: about the size of the sketchbook, and upright in a small window ---------- */
+.desk-ipad__holder { width: min(100cqw - 3.5rem, calc((100cqh - 1.5rem) * 1.4)); }
+/* turned upright (main.js: by itself in a narrow window, or when you turn it) */
+.ipad-tall .device, .ipad-tall .desk-ipad__holder { aspect-ratio: 1 / 1.4; }
+.ipad-tall .device-wrap .device { width: min(100cqw - 10px, calc((100cqh - 10px) / 1.4)); }
+.ipad-tall .desk-ipad__holder { width: min(100cqw, calc(100cqh / 1.4)); }
+.ipad-tall .device__cam { left: 50%; top: calc(var(--bezel) / 2 - 2.5px); margin: 0 0 0 -3px; }
+.ipad-tall .device::before { left: auto; right: -1.5px; top: 9%; width: 2px; height: 9%; border-radius: 0 1px 1px 0; background: linear-gradient(#a3a19b 46%, transparent 46% 54%, #a3a19b 54%); }
+.ipad-tall .glare { background-image: url("assets/ui/glass-tall.webp?v=3"); }
+.ipad-tall .gallery__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.2rem; padding: 0 .4rem; }
+.ipad-tall .view__art { margin: 0 .5rem; }
+.ipad-tall .view__nav { top: auto; bottom: .55rem; margin: 0; }
+.device .screen > *, .device .glare { transition: opacity 200ms; }
+.device.is-turning .screen > *, .device.is-turning .glare { opacity: 0; transition-duration: 130ms; }
+.turn-ipad {
+  position: absolute; z-index: 55; background-color: transparent; bottom: calc((100svh - var(--h)) / 2 - 2.9rem); left: calc(var(--bx) + var(--w) / 2); transform: translateX(-50%);
+  padding: .1rem .3rem 5px; border: 0; font-family: var(--hand); font-size: 1.5rem; line-height: 1; white-space: nowrap; color: var(--desk-ink);
+  opacity: 0; visibility: hidden; transition: opacity 300ms, visibility 300ms;
+}
+.ipad-mode .turn-ipad { opacity: 1; visibility: visible; transition-delay: 900ms; }
+.turn-ipad:hover { color: #111; }
+
+/* looking closer at a piece */
+.zoom { display: flex; align-items: center; }
+.zoom .view__btn { min-width: 2.2em; padding: .3rem .4rem; }
+.zoom .zoom__now { min-width: 3.6em; color: #9a9da1; }
+.zoom .view__btn:disabled { opacity: .35; cursor: default; background: none; }
+.is-playing .zoom { display: none; }
+.view { overflow: hidden; }
+.view__art { touch-action: none; }
+.view__art.is-held { cursor: grabbing; }
+.view.is-zoomed .view__art { overflow: visible; } /* a zoomed piece fills the screen, behind the controls */
+.view__bar, .view__foot, .view__nav { position: relative; z-index: 1; }
+.view__nav { position: absolute; }
+.view.is-zoomed .view__bar, .view.is-zoomed .view__foot { background: rgba(15, 16, 17, .74); }
+.view.is-zoomed .view__nav { background: rgba(15, 16, 17, .6); }
+
+/* ---------- phones: the drawing comes first ---------- */
+@media (max-width: 760px) {
+  :root { --u: .68rem; }
+  /* an upright A5 sketchbook (1 : 1.414), with the desk showing around it on taller screens */
+  .desk {
+    --w: min(100vw - 2.2rem, calc((100svh - 6.6rem) / 1.414)); --h: calc(var(--w) * 1.414);
+    --bx: calc((100vw - var(--w) + .7rem) / 2); --by: calc((100svh - var(--h) - .8rem) / 2);
+    padding: var(--by) 0 0 var(--bx); place-items: start;
+  }
+  .desk-ipad { inset: var(--by) calc(100vw - var(--bx) - var(--w)) calc(100svh - var(--by) - var(--h)) var(--bx); }
+  .tools { top: calc(var(--by) - 2.3rem); right: calc(100vw - var(--bx) - var(--w) + .25rem); }
+  .corner { width: 84px; height: 84px; }
+  .page { padding: 1.5rem 1.1rem 2.5rem 2.2rem; }
+  .page--cover { padding: 0; }
+  .page h2.hand { font-size: 2.85rem; }
+  .page__no.page__no { display: none; } /* "1 of 29" already says it, and there is no room to spare */
+  .lede, .project p, .about__text p { font-size: 1rem; }
+  .contents { margin-top: 1.3rem; gap: 1.2rem 1.1rem; }
+  .plist { margin-top: 1.2rem; }
+
+  /* a drawing as wide as the page, or as tall as leaves room for its caption, whichever comes first */
+  .page--art { padding-top: 1.5rem; padding-bottom: .8rem; }
+  .page--art .art { height: auto; gap: .8rem; grid-template-rows: min(calc(var(--h) - 9.1rem), calc((var(--w) - 3.3rem - 14px) / var(--r) + 14px)) auto; }
+  .page--art .art__stage { padding: 0; place-items: center; }
+  .frame { --b: 7px; }
+  .ghost { padding: 7px; }
+  .art__caption { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .1rem 1rem; }
+  .art__caption h2.hand { grid-column: 1 / -1; grid-row: 2; font-size: clamp(1.7rem, 8.3vw, 2.15rem); }
+  .art__count { grid-row: 1; }
+  .art__caption p { grid-column: 2; grid-row: 1; }
+  .art__caption .link-btn { grid-column: 1; grid-row: 3; justify-self: start; margin-top: .15rem; }
+
+}
+
+/* a phone on its side: everything a size smaller so the whole book fits */
+@media (max-height: 500px) and (min-width: 761px) {
+  html { font-size: 12px; }
+  .desk { --w: min(100vw - 10rem - var(--lm), calc((100svh - 4.4rem) * 1.414)); }
+  .tabs { top: 2%; }
+  .desk__hint, .back { display: none; } /* no room under the book; pages turn by swiping */
+  .tools { right: calc(100vw - var(--bx) - var(--w) - 17.5rem); bottom: 1.5rem; }
+}
+@media (pointer: coarse) { .page:not(.page--cover) { touch-action: pan-y; } } /* sideways is for turning pages */
+
+/* upright screens get their own cut of the desk */
+@media (max-aspect-ratio: 4/5) { body { background-image: url("assets/ui/desk-tall.webp?v=8"); } }
+
+/* cover: label and quote are sized from the book itself, so they keep clear of each other in any window */
+@media (min-width: 761px) {
+}
+
+/* everything left of the page, wire included, turns back a page */
+.leaf-back { display: none; position: absolute; z-index: 47; right: 100%; top: -6px; bottom: -6px; width: 100vw; padding: 0; border: 0; background: none; }
+.is-open .leaf-back { display: block; }
+.ipad-mode .leaf-back { display: none; }
+.leaf-back:hover ~ .back { color: #111; background-size: 100% 8px; }
+
+/* ---------- one light for everything ---------- */
+/* a broad soft band of daylight lying across the desk, the open cover and the page alike */
+.light { position: fixed; inset: 0; z-index: 50; pointer-events: none; background: url("assets/ui/shade.webp") center / 100% 100% no-repeat; opacity: .5; }
+@media (max-aspect-ratio: 4/5) { .light { background-image: url("assets/ui/shade-tall.webp"); } }
+
+/* narrower windows: tabs, tape and label come down in size with the book */
+@media (max-width: 1000px) and (min-width: 761px) {
+  .tabs { top: 5%; gap: .4rem; }
+  .tabs a { font-size: 1.4rem; padding: .42rem .8rem .32rem .85rem; }
+  .frame--paper .tape { width: 76px; height: 21px; top: -10px; }
+  .frame--paper .tape:first-child { left: -22px; }
+  .frame--paper .tape:nth-child(2) { right: -22px; }
+}
+
+/* the gap at the wire: deep between the board and the block of pages */
+.gutter { position: absolute; top: -5px; bottom: -5px; right: 100%; width: var(--u); pointer-events: none; opacity: 0; transition: opacity 220ms; background: linear-gradient(90deg, rgba(52, 40, 25, .74), rgba(74, 59, 39, .5) 55%, rgba(74, 59, 39, .34)); }
+.is-open:not(.hard) .gutter { opacity: 1; }
+
+@media (max-width: 760px) {
+  .cast { top: -5.125%; height: 118.79%; background-image: url("assets/ui/cast-book-tall.webp?v=8"); }
+  .cast--curl { background-image: url("assets/ui/cast-curl-tall.webp?v=8"); }
+  .opened-shadow { top: -5.125%; height: 114.52%; background-image: url("assets/ui/cast-cover-tall.webp?v=8"); }
+}
+
+/* the iPad on phones: its note sits across from the pencil, and on its side everything draws in */
+@media (max-width: 760px) {
+  .turn-ipad { top: calc(var(--by) - 2.5rem); bottom: auto; left: calc(var(--bx) - .3rem); transform: none; font-size: 1.35rem; padding-block: .5rem; }
+  .desk-ipad__holder { width: min(100cqw, calc(100cqh * 1.4)); }
+  html:not(.ipad-tall) .gallery { padding: 1.7rem .9rem 1rem; }
+  html:not(.ipad-tall) .gallery__bar { margin-bottom: .5rem; }
+  html:not(.ipad-tall) .gallery__grid { gap: .8rem .7rem; padding: 0; }
+  html:not(.ipad-tall) .view__bar { padding: 1.4rem .6rem .1rem; }
+  html:not(.ipad-tall) .view__art { margin: 0 2.2rem; }
+  html:not(.ipad-tall) .view__foot { min-height: 0; padding: .1rem; }
+}
+@media (max-height: 500px) and (min-width: 761px) { .turn-ipad { left: calc(var(--bx) + var(--w) + 1.6rem); bottom: calc((100svh - var(--h)) / 2 + 1rem); transform: none; } }
+
+/* ---------- the iPad has its own pencil ---------- */
+body:has(.ipad-mode) { --pencil-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg transform='rotate(-45 16 16)'%3E%3Cpath d='M10 13H27.5Q30 13 30 16T27.5 19H10L2 16Z' fill='%23fdfcf9' stroke='%2355534e' stroke-width='.9'/%3E%3Cpath d='M10 13.2Q10.8 16 10 18.8' fill='none' stroke='%238d8a83' stroke-width='.8'/%3E%3Cpath d='M12 17.6H28' stroke='%23cfccc5' stroke-width='1.2'/%3E%3C/g%3E%3C/svg%3E") 6 26, crosshair; }
+.p-wood, .p-apple { transition: opacity 320ms ease 500ms; }
+.p-apple { opacity: 0; }
+.ipad-mode .p-apple { opacity: 1; }
+.ipad-mode .p-wood { opacity: 0; }
+.piece > img, .piece > svg, .piece__ink { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.piece__ink { pointer-events: none; }
+.is-full .gallery { visibility: hidden; }
+@media (max-width: 760px) { /* while you hold it, the wipe link takes the pencil's empty spot; the iPad covers its usual one */
+  .ipad-mode .erase { top: 50%; margin: 0; transform: translateY(-50%); }
+  body:not(.pencil-on) .ipad-mode .erase { visibility: hidden; }
+}
+
+/* ---------- the cover view: the camera a step back, the name hovering beside the book ---------- */
+.scene { position: absolute; inset: 0; display: grid; padding: inherit; place-items: inherit; transform-origin: 0 0; }
+.is-ready .scene { transition: transform 1000ms cubic-bezier(.45, .05, .2, 1); }
+.desk {
+  --edge: 9.6rem; --vs: .88;
+  /* --at is the book's left edge: a touch right of centre, never so far left that the name has no room, nor so far right that the tabs fall off */
+  --bw: calc(var(--w) * var(--vs));
+  --at: min(100vw - (var(--w) + var(--edge)) * var(--vs) - 1rem, max(50vw - var(--bw) / 2 + 4vw, 23rem));
+  --nw: min(var(--bw) * .42, var(--at) - 5.9rem); --lead: calc((var(--at) - 5.9rem - var(--nw)) * .5);
+  --vx: calc(var(--at) - var(--bx) * var(--vs)); --vy: calc(100svh * (1 - var(--vs)) / 2);
+}
+.at-cover .scene { transform: translate(var(--vx), var(--vy)) scale(var(--vs)); }
+.hover {
+  --mx: 0; --my: 0; --size: min(calc((var(--nw) - 1.2rem) / 2.55), 30svh);
+  position: absolute; z-index: 56; pointer-events: none; left: calc(2.6rem + var(--lead)); top: 0; bottom: 0; width: var(--nw);
+  display: grid; align-items: center; opacity: 0; visibility: hidden;
+}
+.is-ready .hover { transition: opacity 420ms ease, visibility 420ms; }
+.at-cover .hover { opacity: 1; visibility: visible; }
+.is-ready.at-cover .hover { transition: opacity 700ms ease 450ms, visibility 0s 450ms; }
+.hover > * { grid-area: 1 / 1; }
+.hover .hover__name { color: inherit; margin: 0; font-size: var(--size); font-weight: 400; line-height: .84; }
+.hover__name span { display: block; }
+.hover__line { margin: 1.4rem 0 0 .3rem; font-size: clamp(.95rem, calc(var(--size) * .125), 1.35rem); line-height: 1.45; max-width: 27em; }
+.hover__line span { display: block; text-wrap: balance; }
+.hover__text { color: #26292c; transform: translate(calc(var(--mx) * 14px), calc(var(--my) * 10px)); transition: transform 500ms cubic-bezier(.2, .7, .2, 1); }
+.hover__shadow { color: #3a2f1f; opacity: .36; filter: blur(5px); transform: translate(calc(var(--mx) * -10px + 20px), calc(var(--my) * -8px + 34px)); transition: transform 500ms cubic-bezier(.2, .7, .2, 1); }
+.hover__text > div { animation: afloat 7s ease-in-out infinite alternate; }
+.hover__shadow > div { animation: afloat-shadow 7s ease-in-out infinite alternate; }
+@keyframes afloat { from { transform: translateY(5px); } to { transform: translateY(-7px); } }
+@keyframes afloat-shadow { from { transform: translate(-3px, -4px); } to { transform: translate(5px, 7px); } }
+/* leaving the cover, it lifts away toward you */
+.desk:not(.at-cover) .hover__text { transform: translateY(-46px) scale(1.1); }
+.desk:not(.at-cover) .hover__shadow { transform: translate(52px, 70px) scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .is-ready .scene, .hover__text, .hover__shadow { transition: none; } .hover__text > div, .hover__shadow > div { animation: none; } }
+
+@media (min-aspect-ratio: 2/1) and (min-height: 501px) { .desk { --vs: 1; } }
+@media (max-aspect-ratio: 155/100), (max-height: 500px) { .desk { --vs: .82; } }
+
+/* no room beside the book: the name hovers above it */
+@media (max-aspect-ratio: 14/10) {
+  .desk { --vs: .96; --top: calc((100svh - var(--h) * var(--vs)) * .66); --vx: calc(100vw * (1 - var(--vs)) / 2); --vy: calc(var(--top) - (100svh - var(--h)) / 2 * var(--vs)); }
+  .hover { --size: min(calc((100vw - 6rem) / 4.7), calc((var(--top) - 2rem) * .44)); left: 0; right: 0; width: auto; bottom: auto; height: var(--top); text-align: center; align-content: center; justify-items: center; }
+  .hover__name { white-space: nowrap; } .hover__name span { display: inline; }
+  .hover__line { max-width: none; margin: .7rem 0 0; }
+}
+/* phones: the name lines up with the book's left edge and is just as wide; name, pencil, book and tabs are centred as one group */
+@media (max-width: 760px) {
+  .desk {
+    --vs: .86; --under: 6.1rem; /* room for the two lines and the pencil below the name */
+    --bw: calc(var(--w) * var(--vs)); --bh: calc(var(--h) * var(--vs));
+    --ns: min(calc(var(--bw) / 4.5), calc((100svh - var(--bh) - 3.6rem - var(--under)) / .95)); --tb: calc(var(--ns) * .95 + var(--under));
+    --top: calc(var(--tb) + (100svh - var(--bh) - 2.6rem - var(--tb)) * .45); --vy: calc(var(--top) - var(--by) * var(--vs));
+  }
+  .hover { --size: var(--ns); top: calc(var(--top) - var(--tb)); left: calc(var(--vx) + var(--bx) * var(--vs)); right: auto; width: var(--bw); height: calc(var(--tb) - 2.6rem); text-align: left; align-content: start; justify-items: start; }
+  .hover__name { margin-left: -.04em; }
+  .hover__line { margin: .35rem 0 0; font-size: min(.95rem, calc(var(--bw) / 23.6)); line-height: 1.4; }
+  .hover__line span { white-space: nowrap; }
+  .hover__shadow { filter: blur(3.5px); }
+}
+@media (max-width: 760px) and (min-height: 740px) { .desk { --vs: .93; } }
+@media (max-width: 760px) and (max-height: 600px) { .desk { --under: 2.8rem; } .hover__line { display: none; } }
+@media (max-height: 500px) and (min-width: 761px) { .desk { --edge: 17.5rem; } }
+
+/* ---------- stickers on the cover ---------- */
+.stickers { position: absolute; inset: 0; pointer-events: none; background: url("assets/ui/stickers.webp?v=2") 0 0 / 100% 100%; }
+.stickers__quote { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.page--cover { --g: 5.2%; --gu: .1%; } /* where the hinge groove runs, and its scale; the stickers were made to sink into it there */
+@media (max-width: 760px) {
+  .page--cover { --g: 11.5%; --gu: .25%; }
+  .stickers { background-image: url("assets/ui/stickers-tall.webp?v=2"); }
+}
+
+/* the swinging cover: its shadow on the page and the dimming of its inside only fade, never redraw */
+.fold-shadow.is-hard { background: linear-gradient(90deg, rgb(34, 33, 31), rgba(34, 33, 31, 0)); transform-origin: 0 0; will-change: transform, opacity; }
+.cover__dusk { position: absolute; inset: 0; background: #000; opacity: 0; border-radius: inherit; will-change: opacity; }

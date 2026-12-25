@@ -1,5 +1,6 @@
 /*
-  Everything on the site comes from this file.
+  Everything on the site comes from this file, except what arrives by itself:
+  new drawings from Pinterest and new projects from GitHub go into auto.js (see README).
 
   Drawings
   - Put image files (jpg/png/webp) and timelapse videos (mp4/webm) in assets/art/.
@@ -43,7 +44,7 @@ window.PORTFOLIO = {
     art("portrait-20", "Grin", "graphite"),
     art("portrait-09", "Old man in a suit", "graphite, sketchbook"),
     art("portrait-22", "Child with a book", "graphite"),
-    art("portrait-25", "Wind in her hair", "graphite", 0.87),
+    art("portrait-25", "Wind in her hair", "graphite", 0.868),
     art("portrait-01", "Young man", "graphite"),
     art("portrait-11", "Smiling, scarf", "graphite, sketchbook"),
     art("portrait-10", "Looking up", "graphite, sketchbook"),
@@ -55,9 +56,9 @@ window.PORTFOLIO = {
     art("portrait-23", "Hair pinned up", "graphite"),
     art("portrait-24", "Half smile", "graphite"),
     art("portrait-03", "Profile, hair tied back", "graphite"),
-    art("portrait-19", "Smiling man", "charcoal", 1.33),
+    art("portrait-19", "Smiling man", "charcoal", 1.333),
     art("portrait-07", "Young soldier", "pen and graphite", 1.3),
-    art("portrait-04", "Line study", "pencil line drawing", 1.33),
+    art("portrait-04", "Line study", "pencil line drawing", 1.333),
     art("sketch-01", "Sleeping kitten", "graphite"),
     art("sketch-02", "Sparrow taking off", "graphite"),
     art("sketch-03", "Puppy", "graphite"),
@@ -72,21 +73,27 @@ window.PORTFOLIO = {
   ipadView: "desk",
 
   // Procreate. Add a video to show a "Play timelapse" button, e.g.
-  // art("digital-06", "Scream", "Procreate", 0.75, "assets/art/scream-timelapse.mp4")
+  // art("digital-06", "Scream", "Procreate", 0.749, "assets/art/scream-timelapse.mp4")
   ipad: [
-    art("digital-06", "Scream", "Procreate"),
-    art("digital-01", "Frown", "Procreate"),
-    art("digital-04", "The red room", "Procreate", 0.73),
-    art("digital-05", "Grin in the dark", "Procreate"),
-    art("digital-02", "Girl with glasses", "Procreate", 0.73),
-    art("digital-03", "Eye study", "Procreate, pencil brush", 0.9),
-    art("digital-07", "Eclipse", "Procreate"),
+    art("digital-06", "Scream", "Procreate", 0.749),
+    art("digital-01", "Frown", "Procreate", 0.748),
+    art("digital-04", "The red room", "Procreate", 0.726),
+    art("digital-05", "Grin in the dark", "Procreate", 0.749),
+    art("digital-02", "Girl with glasses", "Procreate", 0.731),
+    art("digital-03", "Eye study", "Procreate, pencil brush", 0.902),
+    art("digital-07", "Eclipse", "Procreate", 0.749),
   ],
 
-  // Newest first. Years are when each repository was started.
+  // Which side the project pictures sit on: "left", "right" or "alternate".
+  // To compare without editing, add ?pictures=right (or left, alternate) to the address.
+  projectPictures: "alternate",
+
+  // Newest first. Years are when each repository was started. image: a screenshot in assets/projects/,
+  // used until the project's README has one of its own (see README).
   projects: [
     {
       title: "Commonplace",
+      image: "assets/projects/commonplace.webp",
       year: 2026,
       summary: "A word book for readers. Save the words you meet, look them up again later, and get quizzed on the ones you keep forgetting; the quiz picks words by how often you miss them, and Gemini grades typed answers.",
       stack: ["TypeScript", "Postgres", "Gemini"],
@@ -94,6 +101,7 @@ window.PORTFOLIO = {
     },
     {
       title: "Perplexity Lite",
+      image: "assets/projects/perplexity-lite.webp",
       year: 2024,
       summary: "A small answer engine in the style of Perplexity. It searches the web, reads what it finds and answers with the sources it used.",
       stack: ["Python", "LangGraph", "Gemini", "Tavily"],
@@ -101,6 +109,7 @@ window.PORTFOLIO = {
     },
     {
       title: "Multimodal RAG",
+      image: "assets/projects/multimodal-rag.webp",
       year: 2024,
       summary: "Ask questions about a PDF's text, images and tables together, not just its words. Built and tested on a short human-anatomy document.",
       stack: ["Python", "LangChain", "Gemini", "Streamlit"],
@@ -108,6 +117,7 @@ window.PORTFOLIO = {
     },
     {
       title: "MineBot",
+      image: "assets/projects/minebot.webp",
       year: 2024,
       summary: "A chatbot for India's mining acts, rules and regulations. Ask in plain language and get answers drawn from the legal texts.",
       stack: ["Python", "NLP"],
@@ -122,6 +132,7 @@ window.PORTFOLIO = {
     },
     {
       title: "YouTube summary extension",
+      image: "assets/projects/youtube-summary.webp",
       year: 2024,
       summary: "A Chrome extension that summarises the YouTube video you're watching and can post the summary as a comment.",
       stack: ["JavaScript", "Python"],
@@ -129,27 +140,40 @@ window.PORTFOLIO = {
     },
     {
       title: "ChatPDF",
+      image: "assets/projects/chatpdf.webp",
       year: 2023,
-      summary: "Upload several PDFs and ask questions across all of them. A retrieval-augmented chatbot, and my most-starred repository, with over 130 stars.",
+      summary: "Upload several PDFs and ask questions across all of them. A retrieval-augmented chatbot, and my most-starred repository.",
       stack: ["Python", "RAG"],
       links: [{ label: "Code", href: "https://github.com/ArmaanSeth/ChatPDF" }],
     },
     {
       title: "FarmAid",
+      image: "assets/projects/farmaid.webp",
       year: 2023,
       summary: "A web platform for farmers: crop recommendations from soil conditions, plant disease detection from leaf photos, and fertiliser advice.",
       stack: ["TensorFlow", "Keras", "Node.js"],
       links: [{ label: "Code", href: "https://github.com/ArmaanSeth/FarmAid" }, { label: "Live site", href: "https://farmaid.onrender.com/" }],
     },
+    {
+      title: "HealthCare",
+      image: "assets/projects/healthcare.webp",
+      year: 2023,
+      summary: "Predicts diseases from lab reports, for when a doctor isn't at hand. Built in a team of four.",
+      stack: ["JavaScript", "Machine learning"],
+      links: [{ label: "Code", href: "https://github.com/AsyncGuys/HealthCare-web" }, { label: "Live site", href: "https://health-care-web-umfn-alz6bffc4-access-denied69.vercel.app/" }],
+    },
   ],
 
+  photo: "assets/me.webp",
   about: [
-    "I'm Armaan, from New Delhi. I studied Computer Science with a major in AI and machine learning at Maharaja Surajmal Institute of Technology, and most of what I build sits there: language models, retrieval, and small tools that make them useful.",
-    "Drawing started as a break from screens and turned into a habit. Mostly portraits, in graphite in a spiral sketchbook, and some painted on the iPad in Procreate. Both kinds of work start with rough construction lines and get rebuilt until they look right.",
+    "I'm Armaan, from New Delhi. I draw portraits, and I build software with language models.",
+    "I studied Computer Science at Maharaja Surajmal Institute of Technology, with a major in AI and machine learning. Most of what I build helps people get answers out of things that are slow to read: a stack of PDFs, India's mining laws, a long video.",
+    "The drawings are mostly graphite, in a spiral sketchbook like this one, and the rest are painted in Procreate on the iPad. Nearly always faces, and now and then an animal.",
   ],
+  // "Lately", next to these two on the About page, fills itself in: the newest drawing and the newest project.
   tools: {
-    "I draw with": ["Graphite pencils", "Charcoal", "A spiral sketchbook", "Procreate on iPad"],
-    "I build with": ["Python", "LangChain and LangGraph", "Hugging Face and fine-tuning", "TensorFlow and OpenCV", "TypeScript and Node.js"],
+    "I draw with": "Graphite pencils, charcoal, and Procreate on the iPad.",
+    "I build with": "Python, LangChain and LangGraph, Hugging Face, TensorFlow, OpenCV, TypeScript and Node.js.",
   },
 
 };

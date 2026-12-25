@@ -1,5 +1,8 @@
 (() => {
-  const D = window.PORTFOLIO;
+  // what's written by hand (content.js), with whatever has arrived by itself (auto.js) in front
+  const D = window.PORTFOLIO, A = { stars: {}, images: {}, paper: [], ipad: [], projects: [], ...window.PORTFOLIO_AUTO };
+  for (const k of ["paper", "ipad", "projects"]) D[k] = [...A[k], ...D[k]];
+  for (const p of D.projects) for (const l of p.links) p.image = A.images[l.href.split("/").slice(-2).join("/")] || p.image; // the README's screenshot wins
   const $ = (s, el = document) => el.querySelector(s);
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
@@ -23,25 +26,12 @@
   /* ======================================================
      Spiral binding: one wire coil per hole, sized to the book
      ====================================================== */
-  const spiral = $(".spiral");
+  const spiral = $(".spiral:not(.spiral--front)"), wireFront = $(".spiral--front");
   function drawSpiral() {
-    const H = book.clientHeight, gap = 26, n = Math.floor((H - 30) / gap), y0 = (H - (n - 1) * gap) / 2;
-    let coils = "";
-    for (let i = 0; i < n; i++) {
-      const y = y0 + i * gap;
-      const wire = `M47 ${y - 1.5} C41 ${y - 13} 17 ${y - 15} 9 ${y - 5} C5 ${y + 1} 13 ${y + 7} 33 ${y + 5.5}`;
-      coils += `
-        <ellipse cx="47" cy="${y + .6}" rx="3.6" ry="4" fill="#9ea3a1"/>
-        <ellipse cx="47" cy="${y}" rx="3.4" ry="3.8" fill="#2a2d30"/>
-        <path d="${wire}" transform="translate(3 4)" stroke="rgba(20,24,26,.28)" stroke-width="4.5" fill="none" stroke-linecap="round" filter="url(#sb)"/>
-        <path d="${wire}" stroke="url(#wire)" stroke-width="3.6" fill="none" stroke-linecap="round"/>
-        <path d="M45 ${y - 4} C39 ${y - 12.5} 19 ${y - 14} 11.5 ${y - 6.5}" stroke="rgba(255,255,255,.5)" stroke-width="1" fill="none" stroke-linecap="round"/>`;
-    }
-    spiral.setAttribute("viewBox", `0 0 80 ${H}`);
-    spiral.innerHTML = `<defs>
-        <linearGradient id="wire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b7177"/><stop offset=".45" stop-color="#2b2e32"/><stop offset="1" stop-color="#111214"/></linearGradient>
-        <filter id="sb" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter>
-      </defs>${coils}`;
+    // the wire is a rendered image of one loop pair, repeated down the edge (assets/ui/wire*.webp)
+    const H = book.clientHeight, rem = spiral.offsetWidth / 5.375; // one unit of the wire's own scale (see --u in styles.css)
+    const n = Math.max(8, Math.floor((H - rem) / (rem * 1.875))), pitch = (H - rem) / n;
+    for (const el of [spiral, wireFront]) { el.style.setProperty("--pitch", `${pitch}px`); el.style.height = `${n * pitch}px`; }
   }
 
   /* ======================================================
@@ -59,7 +49,7 @@
     return svg;
   }
   const picture = (d, thumb) => d.src
-    ? h("img", { src: (thumb && d.thumb) || d.src, alt: thumb ? "" : `${d.title}, ${d.note}`, loading: "lazy", decoding: "async", draggable: "false" })
+    ? h("img", { "data-thumb": !thumb && d.thumb, src: (thumb && d.thumb) || d.src, alt: thumb ? "" : `${d.title}, ${d.note}`, loading: thumb ? "eager" : "lazy", fetchpriority: thumb ? "low" : null, decoding: "async", draggable: "false" })
     : sketch(d.ratio || 0.75);
 
   /* ======================================================
@@ -72,18 +62,31 @@
     el.tabIndex = -1;
     el.append(h("canvas", { class: "ink", "aria-hidden": "true" }));
     pages.push({ id, section, el });
-    stage.insertBefore(el, shade);
+    stage.insertBefore(el, $(".dog"));
   };
+  // The name hovers in the air beside the closed book, so its shadow is a thing of its own, lying on the desk below.
+  const desk = $(".desk"), hoverText = (hidden) => [
+    h(hidden ? "div" : "h1", { class: "hand hover__name" }, D.name.split(" ").map((w) => h("span", { text: `${w} ` }))),
+    h("p", { class: "hover__line" }, D.tagline.split(/(?<=\.) /).map((t) => h("span", { text: `${t} ` })))];
+  const hover = h("div", { class: "hover" },
+    h("div", { class: "hover__shadow", "aria-hidden": "true" }, h("div", {}, hoverText(true))),
+    h("div", { class: "hover__text" }, h("div", {}, hoverText(false))));
+  desk.append(hover);
+  let passing = false; // only passing the closed cover on the way to or from the iPad
+  const viewCover = (on) => { desk.classList.toggle("at-cover", on); hover.setAttribute("aria-hidden", String(!on)); };
+  addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || reduceMotion.matches || !desk.classList.contains("at-cover")) return;
+    hover.style.setProperty("--mx", (e.clientX / innerWidth - 0.5).toFixed(3)); hover.style.setProperty("--my", (e.clientY / innerHeight - 0.5).toFixed(3));
+  }, { passive: true });
+  setTimeout(() => desk.classList.add("is-ready"), 150); // the first view is simply there; later ones glide
   const indexOf = (id) => pages.findIndex((p) => p.id === id);
   const write = (text, cls = "") => h("h2", { class: `hand write ${cls}`, text, style: `--d:${Math.min(1400, 300 + text.length * 55)}ms` });
 
   add("cover", "cover", "Cover", h("section", { class: "page--cover" },
-    h("div", { class: "cover__label" },
-      h("h1", { class: "hand write", text: D.name, style: "--d:1300ms" }),
-      h("p", { text: D.tagline })),
-    h("p", { class: "hand cover__quote", text: `“${D.quote}”` }),
-    h("p", { class: "hand cover__hint", text: "doodle on the cover, then grab the corner to open" }),
-    h("div", { class: "cover__inside", "aria-hidden": "true" }),
+    h("div", { class: "cover__board", "aria-hidden": "true" }),
+    // one lit picture, glare and all (made by tools/stickers)
+    h("div", { class: "stickers" }, h("p", { class: "stickers__quote", text: `“${D.quote}”` })),
+    h("div", { class: "cover__inside", "aria-hidden": "true" }, h("div", { class: "cover__sheets" }), h("div", { class: "cover__dusk" })),
     h("div", { class: "cover__shade", "aria-hidden": "true" }),
     h("div", { class: "cover__edge cover__edge--side", "aria-hidden": "true" })));
 
@@ -99,10 +102,9 @@
             h("span", { class: "hand" }, h("span", { class: "pg", text: `p.${first + i + 1}` }), d.title))))))));
 
     list.forEach((d, i) => {
-      const frame = h("div", { class: `frame frame--${kind}`, style: `--r:${d.ratio || 0.75}` },
+      const frame = h("div", { class: `frame frame--${kind}` },
         kind === "paper" && [h("span", { class: "tape" }), h("span", { class: "tape" })],
         picture(d));
-      tilt(frame);
       let playing = false;
       const play = d.video && h("button", { type: "button", class: "btn", text: "Play timelapse", onclick: () => {
         playing = !playing;
@@ -111,7 +113,7 @@
           : picture(d));
         play.textContent = playing ? "Show finished piece" : "Play timelapse";
       } });
-      add(`${section}/${i + 1}`, section, d.title, h("section", { class: "page--art" },
+      add(`${section}/${i + 1}`, section, d.title, h("section", { class: `page--art${(d.ratio || 0.75) > 1 ? " page--wide" : ""}`, style: `--r:${d.ratio || 0.75}` },
         h("div", { class: "page__inner" },
           h("figure", { class: "art" },
             h("div", { class: "art__stage" }, frame),
@@ -130,12 +132,39 @@
   const deskMode = IPAD_VIEW === "desk";
   const deskIpad = h("div", { class: "desk-ipad", "aria-hidden": "true" }, h("div", { class: "desk-ipad__holder" }));
   let device = null;
+  // upright or on its side: follows the window until you turn it yourself
+  const narrow = matchMedia("(max-width: 1000px)"), root = document.documentElement;
+  let tall = false, turned = false, turning = false;
+  const turnBtn = h("button", { type: "button", class: "turn-ipad", text: "turn me", onclick: () => turnIpad() });
+  const setTall = (v) => { tall = v; root.classList.toggle("ipad-tall", v); turnBtn.setAttribute("aria-label", v ? "Turn the iPad sideways" : "Turn the iPad upright"); };
+  setTall(narrow.matches);
+  narrow.addEventListener("change", () => { if (!turned) setTall(narrow.matches); });
+  async function turnIpad() {
+    if (turning) return;
+    turned = true; turning = true;
+    const holder = deskIpad.firstElementChild, long = () => Math.max(holder.offsetWidth, holder.offsetHeight), before = long();
+    device.resetZoom();
+    if (reduceMotion.matches) setTall(!tall);
+    else {
+      // the screen goes dark, the slab swings round on the cloth, and the picture comes back the right way up
+      device.el.classList.add("is-turning");
+      await new Promise((done) => setTimeout(done, 150));
+      setTall(!tall);
+      const k = before / long(), a = tall ? -90 : 90;
+      await holder.animate([
+        { transform: `rotate(${a}deg) scale(${k})` },
+        { transform: `rotate(${a / 2}deg) scale(${((k + 1) / 2) * 1.03})` },
+        { transform: "none" }], { duration: 760, easing: "cubic-bezier(.45, .05, .25, 1)" }).finished.catch(() => {});
+      device.el.classList.remove("is-turning");
+    }
+    turning = false;
+  }
   if (IPAD_VIEW === "pages") drawings("ipad", "iPad", "Painted in Procreate on the iPad.", D.ipad, "ipad");
   else if (deskMode) {
     // the iPad takes the sketchbook's place on the desk
     device = ipad(D.ipad);
     deskIpad.firstElementChild.append(device.el);
-    $(".desk").append(deskIpad);
+    $(".desk").append(deskIpad, turnBtn);
     add("ipad", "ipad", "iPad", h("section", { class: "page--blank" }));
   } else {
     device = ipad(D.ipad);
@@ -157,6 +186,9 @@
     const artBox = h("div", { class: "view__art" });
     const title = h("span", { class: "view__title" }), count = h("span", { class: "view__count" });
     const play = h("button", { type: "button", class: "view__btn", hidden: true, text: "Play timelapse" });
+    const zoomOut = h("button", { type: "button", class: "view__btn", "aria-label": "Zoom out", text: "−", onclick: () => zoomBy(1 / 1.5) });
+    const zoomNow = h("button", { type: "button", class: "view__btn zoom__now", "aria-label": "Back to full size view", text: "100%", onclick: () => resetZoom() });
+    const zoomIn = h("button", { type: "button", class: "view__btn", "aria-label": "Zoom in", text: "+", onclick: () => zoomBy(1.5) });
     const view = h("div", { class: "view", hidden: true },
       h("div", { class: "view__bar" },
         h("button", { type: "button", class: "view__btn", text: "‹ Gallery", onclick: () => close() }),
@@ -164,27 +196,28 @@
       artBox,
       h("button", { type: "button", class: "view__nav view__nav--prev", "aria-label": "Previous artwork", onclick: () => stepArt(-1) }, "‹"),
       h("button", { type: "button", class: "view__nav view__nav--next", "aria-label": "Next artwork", onclick: () => stepArt(1) }, "›"),
-      h("div", { class: "view__foot" }, play));
+      h("div", { class: "view__foot" }, play,
+        h("div", { class: "zoom", role: "group", "aria-label": "Zoom" }, zoomOut, zoomNow, zoomIn)));
     const screen = h("div", { class: "screen" },
       h("div", { class: "status" }, clock, h("span", { class: "status__right" }, "100%", h("span", { class: "battery" }, h("span")))),
       h("div", { class: "gallery" },
         h("div", { class: "gallery__bar" }, h("span", { class: "gallery__title", text: "Gallery" }), h("span", { class: "gallery__count", text: `${list.length} artworks` })),
         h("div", { class: "gallery__grid" }, tiles)),
       view);
-    screen.append(h("span", { class: "glare", "aria-hidden": "true" }));
-    const el = h("div", { class: "device" }, h("span", { class: "device__cam", "aria-hidden": "true" }), screen);
+    const el = h("div", { class: "device" }, h("span", { class: "device__glass", "aria-hidden": "true" }), h("span", { class: "device__cam", "aria-hidden": "true" }), screen,
+      h("span", { class: "glare", "aria-hidden": "true" })); // the reflection runs over screen and border alike: it is all one sheet of glass
     // lean toward the cursor; the glare slides across the glass as it moves
     const lean = (x, y) => {
-      el.style.setProperty("--tx", `${(0.5 - y) * 10}deg`);
-      el.style.setProperty("--ty", `${(x - 0.5) * 12}deg`);
-      el.style.setProperty("--gx", `${20 + x * 60}%`);
-      el.style.setProperty("--gy", `${20 + y * 60}%`);
+      el.style.setProperty("--tx", `${(0.5 - y) * 3.5}deg`);
+      el.style.setProperty("--ty", `${(x - 0.5) * 4.5}deg`);
+      el.style.setProperty("--gx", `${35 + x * 30}%`);
+      el.style.setProperty("--gy", `${35 + y * 30}%`);
       // the aluminium edge shows on whichever side tips toward you
-      el.style.setProperty("--ex", String(((x - 0.5) * -1.6).toFixed(3)));
-      el.style.setProperty("--ey", String((1 + (y - 0.5) * -1.2).toFixed(3)));
+      el.style.setProperty("--ex", String(((x - 0.5) * -.6).toFixed(3)));
+      el.style.setProperty("--ey", String((1 + (y - 0.5) * -.4).toFixed(3)));
     };
     el.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse" || reduceMotion.matches) return;
+      if (e.pointerType !== "mouse" || reduceMotion.matches || fingers.size || pencilOn) return; // it lies still while you drag a picture or draw
       const r = el.getBoundingClientRect();
       el.classList.add("is-leaning");
       lean((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
@@ -194,23 +227,64 @@
     let at = -1, playing = false;
     const motion = () => !reduceMotion.matches;
     const curve = "cubic-bezier(.2, .8, .2, 1)";
+    // Every piece carries a clear layer the Apple Pencil draws on. It has the picture's own shape and
+    // size, so the drawing stays with the picture as it zooms, moves and turns.
+    const layers = [], tones = [];
+    function layer(i) {
+      if (!layers[i]) {
+        const ratio = list[i].ratio || 0.75, long = 2000;
+        layers[i] = h("canvas", { class: "piece__ink", "aria-hidden": "true" });
+        layers[i].width = Math.round(ratio > 1 ? long : long * ratio); layers[i].height = Math.round(ratio > 1 ? long / ratio : long);
+      }
+      return layers[i];
+    }
+    function piece(i) {
+      const img = picture(list[i]);
+      img.removeAttribute && img.removeAttribute("loading");
+      const fitLayer = () => { // the picture's true shape, once known (never after something is drawn)
+        const c = layer(i), n = img.naturalWidth && img.naturalHeight / img.naturalWidth;
+        if (n && !marks.has(c) && Math.abs(c.height / c.width - n) > 0.001) c.height = Math.round(c.width * n);
+      };
+      img.addEventListener("load", fitLayer); fitLayer();
+      return h("div", { class: "piece" }, img, layer(i));
+    }
+    // light over dark places and dark over light ones, judged where the line starts
+    function inkAt(i, u, v) {
+      try {
+        if (!tones[i]) {
+          const img = artBox.querySelector("img"), c = document.createElement("canvas"); c.width = c.height = 48;
+          const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, 48, 48); tones[i] = g.getImageData(0, 0, 48, 48).data;
+        }
+        const k = (Math.min(47, Math.max(0, Math.floor(v * 48))) * 48 + Math.min(47, Math.max(0, Math.floor(u * 48)))) * 4, d = tones[i];
+        return d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11 > 125 ? "#1d1e20" : "#f6f4ee";
+      } catch { return "#f6f4ee"; }
+    }
+    function drawOnPiece(e) {
+      const c = layer(at);
+      // the picture sits inside its box at its own shape: find where, at the current zoom
+      const place = () => { const b = c.getBoundingClientRect(), wide = Math.min(b.width, (b.height * c.width) / c.height); return { w: wide, x: b.left + (b.width - wide) / 2, y: b.top + (b.height - (wide * c.height) / c.width) / 2 }; };
+      const p = place(), k = c.width / p.w;
+      return startStroke(c, e, { k, colour: inkAt(at, (e.clientX - p.x) / p.w, ((e.clientY - p.y) * k) / c.height), pos: (ev) => [ev.clientX - p.x, ev.clientY - p.y, ev.pressure || 0.5] });
+    }
     function show(i, dir = 0) {
       at = i;
+      const left = artBox.lastElementChild ? artBox.lastElementChild.style.transform : ""; // where the last piece was when you left it
       const d = list[i];
       title.textContent = d.title;
       count.textContent = `${i + 1} / ${list.length}`;
-      play.hidden = !d.video; playing = false; play.textContent = "Play timelapse";
-      const art = picture(d);
-      art.removeAttribute && art.removeAttribute("loading");
+      play.hidden = !d.video; playing = false; view.classList.remove("is-playing"); play.textContent = "Play timelapse";
+      const art = piece(i);
       [...artBox.children].slice(0, -1).forEach((n) => n.remove()); // anything left from a quick double tap
       const old = artBox.lastElementChild;
       artBox.append(art);
+      resetZoom(false);
       if (old && dir && motion()) {
         // slide a whole screen-width so a narrower piece never reveals the one behind it
-        old.animate([{ transform: "none" }, { transform: `translateX(${-dir * 100}%)` }], { duration: 420, easing: curve }).onfinish = () => old.remove();
+        old.animate([{ transform: left || "none" }, { transform: `translateX(${-dir * 100}%) ${left}` }], { duration: 420, easing: curve }).onfinish = () => old.remove();
         art.animate([{ transform: `translateX(${dir * 100}%)` }, { transform: "none" }], { duration: 420, easing: curve });
       } else if (old) old.remove();
       history.replaceState(null, "", `#/ipad/${i + 1}`);
+      updateErase();
     }
     // the artwork grows out of its tile, and shrinks back into it
     function zoom(i, reverse, done) {
@@ -225,13 +299,17 @@
     function open(i, { instant = false } = {}) {
       view.hidden = false;
       show(i);
-      if (!instant) zoom(i, false);
+      const full = () => { if (at >= 0) screen.classList.add("is-full"); }; // the gallery behind it is out of sight now
+      if (instant) full(); else zoom(i, false, full);
     }
     function close() {
       if (at < 0) return;
       const i = at;
+      screen.classList.remove("is-full");
+      resetZoom();
       zoom(i, true, () => { view.hidden = true; artBox.replaceChildren(); });
       at = -1;
+      updateErase();
       history.replaceState(null, "", "#/ipad");
       tiles[i].focus({ preventScroll: true });
     }
@@ -243,77 +321,140 @@
     }
     play.addEventListener("click", () => {
       const d = list[at];
+      resetZoom(false);
       playing = !playing;
+      view.classList.toggle("is-playing", playing);
       artBox.replaceChildren(playing
         ? h("video", { src: d.video, controls: true, playsinline: true, autoplay: true, muted: true, "aria-label": `Timelapse of ${d.title}` })
-        : picture(d));
+        : piece(at));
       play.textContent = playing ? "Show finished piece" : "Play timelapse";
     });
-    // swipe between artworks on the screen
-    let sx = null;
-    artBox.addEventListener("pointerdown", (e) => { if (!pencilOn) { sx = e.clientX; artBox.setPointerCapture(e.pointerId); } });
+    // Looking closer: scroll, pinch, double tap or the buttons zoom; dragging moves a zoomed piece about,
+    // and at full view a sideways drag goes to the next one.
+    const ZMAX = 4, fingers = new Map();
+    let z = 1, x = 0, y = 0, hold = null, lastTap = null;
+    function paint(smoothly) {
+      const img = artBox.lastElementChild, pic = img && img.querySelector("img"); if (!img) return;
+      // the picture's edge never comes further in than the edge of its space
+      const W = artBox.clientWidth, H = artBox.clientHeight, ratio = pic && pic.naturalWidth ? pic.naturalWidth / pic.naturalHeight : 0.75, ih = Math.min(H, W / ratio), iw = ih * ratio;
+      const mx = Math.max(0, (iw * z - W) / 2), my = Math.max(0, (ih * z - H) / 2);
+      x = Math.min(mx, Math.max(-mx, x)); y = Math.min(my, Math.max(-my, y));
+      img.style.transition = smoothly && motion() ? `transform 280ms ${curve}` : "none";
+      img.style.transform = z === 1 ? "" : `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${z.toFixed(4)})`;
+      view.classList.toggle("is-zoomed", z > 1);
+      zoomNow.textContent = `${Math.round(z * 100)}%`;
+      zoomOut.disabled = z <= 1; zoomIn.disabled = z >= ZMAX;
+    }
+    const spot = (cx, cy) => { const r = artBox.getBoundingClientRect(), k = artBox.clientWidth / r.width || 1; return [(cx - r.left - r.width / 2) * k, (cy - r.top - r.height / 2) * k]; };
+    function zoomTo(next, [px, py] = [0, 0], smoothly = true) { // whatever is under the point stays under it
+      if (at < 0 || playing) return;
+      next = Math.min(ZMAX, Math.max(1, next)); if (next < 1.02) next = 1;
+      x = px - ((px - x) * next) / z; y = py - ((py - y) * next) / z; z = next;
+      paint(smoothly);
+    }
+    const zoomBy = (f) => zoomTo(z * f);
+    function resetZoom(smoothly = true) { z = 1; x = y = 0; paint(smoothly); }
+    view.addEventListener("wheel", (e) => {
+      if (playing) return;
+      e.preventDefault();
+      const d = e.deltaY * (e.deltaMode ? 30 : 1);
+      zoomTo(z * Math.exp(-Math.max(-240, Math.min(240, d)) * (e.ctrlKey ? 0.01 : 0.0022)), spot(e.clientX, e.clientY), false);
+    }, { passive: false });
+    function grip() { // start again from wherever the fingers are now
+      const p = [...fingers.values()];
+      if (p.length === 2) hold = { pinch: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1, mid: spot((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2), z, x, y };
+      else if (p.length === 1) hold = { from: p[0], x, y, swipe: z === 1, moved: hold ? true : false };
+      else hold = null;
+    }
+    artBox.addEventListener("pointerdown", (e) => {
+      if (playing || e.button || fingers.size > 1) return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      try { artBox.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ }
+      if (hold && hold.draw) hold.draw.cancel(); // a second finger means you wanted to pinch, not draw
+      if (pencilOn && fingers.size === 1) { e.preventDefault(); hold = { draw: drawOnPiece(e) }; return; }
+      grip(); artBox.classList.add("is-held");
+    });
     artBox.addEventListener("pointermove", (e) => {
-      if (sx == null) return;
-      const img = artBox.lastElementChild; if (img) img.style.transform = `translateX(${(e.clientX - sx) * 0.6}px)`;
+      if (!fingers.has(e.pointerId) || !hold) return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (hold.draw) return hold.draw.move(e);
+      const p = [...fingers.values()];
+      if (hold.pinch) {
+        const mid = spot((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2), next = Math.min(ZMAX, Math.max(1, (hold.z * Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1])) / hold.pinch));
+        x = mid[0] - ((hold.mid[0] - hold.x) * next) / hold.z; y = mid[1] - ((hold.mid[1] - hold.y) * next) / hold.z; z = next;
+        return paint(false);
+      }
+      const dx = e.clientX - hold.from[0], dy = e.clientY - hold.from[1];
+      if (Math.hypot(dx, dy) > 6) hold.moved = true;
+      if (!hold.moved) return;
+      if (!hold.swipe) { x = hold.x + dx; y = hold.y + dy; paint(false); }
+      else if (!pencilOn && z === 1) { const img = artBox.lastElementChild; if (img) { img.style.transition = "none"; img.style.transform = `translateX(${dx * 0.6}px)`; } }
     });
-    artBox.addEventListener("pointerup", (e) => {
-      if (sx == null) return;
-      const dx = e.clientX - sx; sx = null;
-      const img = artBox.lastElementChild; if (img) img.style.transform = "";
-      if (Math.abs(dx) > 50) stepArt(dx < 0 ? 1 : -1);
-    });
-    return { el, open, close, stepArt, isOpen: () => at >= 0 };
+    const letGo = (e) => {
+      if (!fingers.delete(e.pointerId)) return;
+      const was = hold;
+      if (was && was.draw) { was.draw.end(); hold = null; return; }
+      if (fingers.size) return grip();
+      hold = null; artBox.classList.remove("is-held");
+      if (!was) return;
+      const dx = was.from ? e.clientX - was.from[0] : 0;
+      if (e.type === "pointerup" && was.swipe && was.moved && !pencilOn && Math.abs(dx) > 50 && stepArt(dx < 0 ? 1 : -1)) return;
+      if (z < 1.02) resetZoom(); else paint(true);
+      if (e.type !== "pointerup" || was.moved || was.pinch) return;
+      const now = performance.now();
+      if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { lastTap = null; if (z > 1) resetZoom(); else zoomTo(2.5, spot(e.clientX, e.clientY)); }
+      else lastTap = { t: now, x: e.clientX, y: e.clientY };
+    };
+    artBox.addEventListener("pointerup", letGo);
+    artBox.addEventListener("pointercancel", letGo);
+    addEventListener("resize", () => { if (at >= 0) paint(false); });
+    return { el, open, close, stepArt, zoomBy, resetZoom, ink: () => (at >= 0 && !playing ? layer(at) : null), isOpen: () => at >= 0 };
   }
 
+  const PICTURES = new URLSearchParams(location.search).get("pictures") || D.projectPictures || "left";
   add("projects", "projects", "Projects", h("section", {},
     h("div", { class: "page__inner" },
       write("Things I've built"),
       h("p", { class: "lede", text: "When I'm not drawing, I build with machine learning and language models. A few things I've made." }),
-      h("ul", { class: "plist" }, D.projects.map((p) => h("li", { class: "project" },
-        h("span", { class: "project__year", text: p.year }),
-        h("div", {},
+      h("ul", { class: `plist plist--${PICTURES}` }, D.projects.map((p) => {
+        const code = p.links.find((l) => l.label === "Code"), live = p.links.find((l) => l.label === "Live site") || p.links[0];
+        const stars = code && A.stars[code.href.split("/").pop()];
+        return h("li", { class: "project" },
+          h("span", { class: "project__year", text: p.year }),
           h("h3", { text: p.title }),
-          h("p", { text: p.summary }),
-          h("div", { class: "project__meta" },
-            h("span", { class: "project__stack", text: p.stack.join(", ") }),
-            h("span", { class: "project__links" }, p.links.map((l) => h("a", { href: l.href, text: l.label })))))))))));
+          p.image && h("a", { class: "snap", href: live.href, tabindex: "-1", "aria-hidden": "true" }, h("span", { class: "snap__tape" }),
+            h("img", { src: p.image, alt: "", loading: "lazy", decoding: "async", draggable: "false" })),
+          h("div", { class: "project__text" },
+            h("p", { text: p.summary }),
+            h("div", { class: "project__meta" },
+              h("span", { class: "project__stack", text: p.stack.join(", ") }),
+              stars && h("span", { class: "project__stack", text: `${stars} stars on GitHub` }),
+              h("span", { class: "project__links" }, p.links.map((l) => h("a", { href: l.href, text: l.label }))))));
+      })))));
 
+  // the newest drawing (when one has arrived from Pinterest) and the newest project
+  const newest = [...A.paper.map((d, i) => ({ d, to: `sketchbook/${i + 1}` })), ...A.ipad.map((d, i) => ({ d, to: `ipad/${i + 1}` }))].sort((a, b) => b.d.added.localeCompare(a.d.added))[0];
+  const month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   add("about", "about", "About", h("section", {},
     h("div", { class: "page__inner" },
       write("About me"),
       h("div", { class: "about" },
         h("div", { class: "about__text" },
           D.about.map((t) => h("p", { text: t })),
-          h("a", { class: "about__mail", href: `mailto:${D.email}`, text: D.email })),
+          h("a", { class: "about__mail", href: `mailto:${D.email}`, text: D.email }),
+          h("ul", { class: "about__links" }, D.links.map((l) => h("li", {}, h("a", { href: l.href, text: l.label }))))),
+        D.photo && h("div", { class: "snap about__photo" }, h("span", { class: "snap__tape" }), h("img", { src: D.photo, alt: `${D.name}, smiling, in glasses`, width: 800, height: 800, draggable: "false" })),
         h("dl", {},
-          Object.entries(D.tools).map(([k, list]) => [h("dt", { text: k }), h("dd", {}, h("ul", {}, list.map((t) => h("li", { text: t }))))]),
-          h("dt", { text: "Find me on" }),
-          h("dd", {}, h("ul", { class: "about__links" }, D.links.map((l) => h("li", {}, h("a", { href: l.href, text: l.label }))))))))));
+          h("div", {}, h("dt", { text: "Lately" }),
+            newest && h("dd", {}, "Drawing: ", h("a", { href: `#/${newest.to}`, text: newest.d.title === "Untitled" ? "a new piece" : newest.d.title }), `, ${month(newest.d.added)}`),
+            h("dd", {}, "Project: ", h("a", { href: "#/projects", text: D.projects[0].title }), `, ${D.projects[0].year}`)),
+          Object.entries(D.tools).map(([k, line]) => h("div", {}, h("dt", { text: k }), h("dd", { text: line }))))))));
 
   pages.forEach((p, i) => { if (i) p.el.append(h("span", { class: "page__no", "aria-hidden": "true", text: i + 1 })); });
 
   const sections = [["cover", "Cover"], ["sketchbook", "Sketchbook"], ["ipad", "iPad"], ["projects", "Projects"], ["about", "About"]];
   const tabs = sections.map(([id, label]) => h("a", { href: `#/${id}`, text: label, onclick: (e) => { e.preventDefault(); go(id, { focus: true }); } }));
   tabsNav.append(...tabs);
-
-  /* ======================================================
-     Tilt: drawings lean toward the cursor and catch the light
-     ====================================================== */
-  function tilt(frame) {
-    frame.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse" || reduceMotion.matches || document.body.classList.contains("pencil-on")) return;
-      const r = frame.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-      frame.classList.add("is-tilting");
-      frame.style.setProperty("--ry", `${(x - 0.5) * 8}deg`);
-      frame.style.setProperty("--rx", `${(0.5 - y) * 8}deg`);
-      frame.style.setProperty("--mx", `${x * 100}%`);
-      frame.style.setProperty("--my", `${y * 100}%`);
-    });
-    frame.addEventListener("pointerleave", () => {
-      frame.classList.remove("is-tilting");
-      frame.style.setProperty("--rx", "0deg"); frame.style.setProperty("--ry", "0deg");
-    });
-  }
 
   /* ======================================================
      The page curl.
@@ -325,8 +466,8 @@
   let cur = -1, turn = null, raf = 0, coverWritten = false;
   const size = () => [stage.clientWidth, stage.clientHeight];
   // Where the corner rests: paper pages sit with the same small fold as the dog-ear drawn
-  // in CSS (.corner::before, 34px), so the peel starts and ends exactly on it.
-  const DOG = 34;
+  // by drawDog(), so the peel starts and ends exactly on it.
+  let DOG = 72;
   const rest = () => { const [W, H] = size(); return turn && turn.hard ? [W, H] : [W - DOG, H - DOG]; };
 
   function halfPlane(poly, M, n, sign) {
@@ -350,6 +491,121 @@
     return [x, y];
   }
 
+  // Work out a fold for a corner lifted to P: what is left of the page (its edges run
+  // straight to the crease, just eased where they meet it), the back of the paper lying on it, and the shading for both.
+  const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const PAD = 40; // as in styles.css
+  function fold(P, W, H) {
+    const dx = W - P[0], dy = H - P[1], len = Math.hypot(dx, dy);
+    if (len < 0.5) return null;
+    const n = [dx / len, dy / len], M = [(W + P[0]) / 2, (H + P[1]) / 2], k = M[0] * n[0] + M[1] * n[1];
+    const rect = [[0, 0], [W, 0], [W, H], [0, H]];
+    const mirror = (p) => { const d = 2 * (k - p[0] * n[0] - p[1] * n[1]); return [p[0] + d * n[0], p[1] + d * n[1]]; };
+    // at rest the corner is a soft curl, the page's edges rolling round into it; pulled, they run straight to the crease
+    const curl = 1 - smooth(len / (DOG * Math.SQRT2), 1.05, 2.2);
+    const soften = (poly, hit, reach) => {
+      const out = [];
+      poly.forEach((v, i) => {
+        if (!hit(v)) return out.push(v);
+        const a = poly[(i + poly.length - 1) % poly.length], b = poly[(i + 1) % poly.length];
+        const la = Math.hypot(a[0] - v[0], a[1] - v[1]) || 1, lb = Math.hypot(b[0] - v[0], b[1] - v[1]) || 1;
+        const far = (q, l) => Math.min(reach, l * 0.3) / l, ra = far(a, la), rb = far(b, lb);
+        const s = [v[0] + (a[0] - v[0]) * ra, v[1] + (a[1] - v[1]) * ra], e = [v[0] + (b[0] - v[0]) * rb, v[1] + (b[1] - v[1]) * rb];
+        for (let j = 0; j <= 10; j++) { const t = j / 10, u = 1 - t; out.push([u * u * s[0] + 2 * u * t * v[0] + t * t * e[0], u * u * s[1] + 2 * u * t * v[1] + t * t * e[1]]); }
+      });
+      return out;
+    };
+    const onCrease = (v) => Math.abs((v[0] - M[0]) * n[0] + (v[1] - M[1]) * n[1]) < 0.01;
+    let keep = soften(halfPlane(rect, M, n, -1), onCrease, Math.min(12, len * 0.14) * (1 - smooth(len / W, 0.6, 1.1)));
+    let back = soften(halfPlane(rect, M, n, 1), (v) => v[0] === W && v[1] === H, 7).map(mirror);
+    let roll0 = 0; // how far the roll stands in from the crease
+    if (curl > 0 && n[0] > 0.05 && n[1] > 0.05) {
+      const A = [W, (k - W * n[0]) / n[1]], B = [(k - H * n[1]) / n[0], H];
+      const round = (V, edge) => { // the page's edge turns late and tightly, then runs level into the lifted tip; past the point nearest the crease, the fold shows beneath it
+        const d = Math.hypot(P[0] - V[0], P[1] - V[1]) || 1, to = [(P[0] - V[0]) / d, (P[1] - V[1]) / d];
+        const a = Math.min(DOG * 0.9 * curl + 5, (edge[0] ? V[0] : V[1]) * 0.8), b = 3 + (d - 3) * curl, ha = 0.26 - 0.2 * curl, hb = 0.26 - 0.06 * curl;
+        const out = (t) => a * (1 - t) ** 2 * (1 - t + 3 * t * ha), into = (t) => b * t * t * (t + 3 * (1 - t) * hb);
+        const near = (t) => out(t) * (edge[0] * n[0] + edge[1] * n[1]) + into(t) * (to[0] * n[0] + to[1] * n[1]);
+        let T = 0; for (let t = 0; t <= 1; t += 0.02) if (near(t) > near(T)) T = t;
+        T += 0.11 * curl; // the fold comes out from under the edge a little after its roundest point
+        const at = (t) => { const p = out(t), q = into(t); return [V[0] + edge[0] * p + to[0] * q, V[1] + edge[1] * p + to[1] * q]; };
+        const run = (from, till) => Array.from({ length: 17 }, (_, j) => at(from + ((till - from) * j) / 16));
+        return { front: run(0, T), tip: run(T, 1) };
+      };
+      const ra = round(A, [0, -1]), rb = round(B, [-1, 0]), e = ra.front[16];
+      keep = [[0, 0], [W, 0], ...ra.front, ...rb.front.slice().reverse(), [0, H]];
+      back = [...ra.tip, P, ...rb.tip.slice().reverse()];
+      roll0 = -((e[0] - M[0]) * n[0] + (e[1] - M[1]) * n[1]);
+    } else
+    // the paper's back never shows past the page's own softened outline
+    for (let i = 0; i < keep.length && keep.length > 2; i++) {
+      const a = keep[i], b = keep[(i + 1) % keep.length];
+      if ([0, 1].some((j) => Math.abs(a[j] - b[j]) < 0.01 && (Math.abs(a[j]) < 0.01 || Math.abs(a[j] - (j ? H : W)) < 0.01))) continue; // the page's own edges
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      if (Math.hypot(ex, ey) > 0.01 && back.length) back = halfPlane(back, a, [-ey, ex], 1);
+    }
+    const ang = (Math.atan2(n[0], -n[1]) * 180) / Math.PI, L = Math.abs(W * n[0]) + Math.abs(H * n[1]);
+    const f = (((M[0] - W / 2) * n[0] + (M[1] - H / 2) * n[1] + roll0) / L + 0.5) * 100, g = f - (200 * roll0) / L, s = Math.min(15, 2.2 + (len / W) * 14);
+    const e = 1 - 0.6 * smooth(len / W, 1.5, 2); // the roll flattens out as the page comes to lie on the left
+    const tip = ((len / 2 - roll0) / L) * 100; // where the lifted corner's tip falls in the shading
+    // the back is drawn on a sheet PAD px larger than the page, as the curl shows a little of it past the page's own edge
+    const Lp = L + PAD * (Math.abs(n[0]) + Math.abs(n[1])), q = L / Lp, fp = (((M[0] - (W + PAD) / 2) * n[0] + (M[1] - (H + PAD) / 2) * n[1] + roll0) / Lp + 0.5) * 100, tp = tip * q, sp = s * q;
+    const mix = (a, b) => a + (b - a) * curl, flat = 1 - curl, far = g + ((len / 2 + roll0) / L) * 100; // far: the bare corner of the page below
+    const ink = (a) => `rgba(104,94,72,${(a * curl).toFixed(3)})`;
+    const bridge = (a, b) => `polygon(evenodd, ${[...a, a[0], ...b, b[0]].map((p) => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(",")})`;
+    return {
+      curl, keep: polygon(keep), back: polygon(back.map(mirror)),
+      under: keep.length > 2 ? bridge(rect, keep) : "none",
+      matrix: `matrix(${1 - 2 * n[0] * n[0]},${-2 * n[0] * n[1]},${-2 * n[0] * n[1]},${1 - 2 * n[1] * n[1]},${2 * k * n[0]},${2 * k * n[1]})`,
+      // the back of the curl: a lit edge at the fold, shade under the roll, light again at the tip
+      roll: `linear-gradient(${ang}deg, ${ink(0.22)} ${fp}%, ${ink(0.36)} ${fp + tp * 0.08}%, ${ink(0.38)} ${fp + tp * 0.38}%, ${ink(0.46)} ${fp + tp * 0.55}%, ${ink(0.2)} ${fp + tp * 0.82}%, ${ink(0.16)} ${fp + tp}%), linear-gradient(${ang}deg, transparent ${fp - 1}%, rgba(96,88,74,${0.36 * e * flat}) ${fp}%, rgba(100,92,78,${0.2 * e * flat}) ${fp + sp * 0.35}%, rgba(110,102,88,${0.08 * e * flat}) ${fp + sp * 0.8}%, rgba(255,254,249,${0.4 * e * flat}) ${fp + sp * 1.25}%, rgba(255,254,249,${0.1 * e * flat}) ${fp + sp * 2.2}%, rgba(110,102,88,${0.05 * flat}) 100%)`,
+      cast: `linear-gradient(${ang}deg, transparent ${g - s * mix(0.6, 1.6)}%, rgba(${mix(62, 84)},${mix(54, 74)},${mix(42, 54)},${mix(0.4, 0.46)}) ${g}%, rgba(${mix(62, 84)},${mix(54, 74)},${mix(42, 54)},${mix(0.2, 0.36)}) ${mix(g + s * 0.55, g + (far - g) * 0.5)}%, rgba(62,54,42,${mix(0.05, 0.14)}) ${mix(g + s * 1.3, far)}%, transparent ${mix(g + s * 2, far + s * 2)}%)`,
+    };
+  }
+
+  /* ---------- pages already turned ----------
+     Each sheet keeps its own resting place on the left: never quite square with the one below,
+     and with its drawing showing faintly through the back. The page being turned comes down into
+     exactly that place, so nothing changes at the moment it lands. */
+  let lying = null, pileTop = 0;
+  const pose = (k) => ({ y: ((k * 5) % 9) - 4, r: (((k * 7) % 11) - 5) * 0.06 });
+  function ghost(k) {
+    const el = pages[k] && pages[k].el, frame = el && el.querySelector(".frame"), img = frame && frame.querySelector("img");
+    if (!img) return null;
+    const shown = el.style.display; el.style.display = "block"; // hidden pages have no layout to measure
+    let x = 0, y = 0; for (let n = frame; n && n !== el; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    const box = `left:${x}px;top:${y}px;width:${frame.offsetWidth}px;height:${frame.offsetHeight}px`;
+    el.style.display = shown;
+    // the print, its border and its tape, all pressed faintly through the paper
+    return h("div", { class: "ghost frame--paper", style: box },
+      h("span", { class: "tape" }), h("span", { class: "tape" }),
+      h("img", { src: img.dataset.thumb || img.getAttribute("src"), alt: "", draggable: "false" }));
+  }
+  // the pile with page `top` uppermost, on the left and on the inside of the cover that carries it
+  function layPile(top) {
+    pileTop = top;
+    for (const [box, inCover] of [[$(".turned"), false], [$(".cover__sheets"), true]]) {
+      const sheets = [];
+      for (let k = Math.max(1, top - 5); k <= top; k++) {
+        const p = pose(k);
+        sheets.push(h("div", { class: "sheet", style: `transform:translateY(${p.y}px) rotate(${inCover ? -p.r : p.r}deg)` },
+          h("div", { class: "sheet__paper", style: `clip-path:${lying.clip};background-image:${lying.bg};${inCover ? "" : `transform:${lying.matrix}`}` }, k === top && ghost(k))));
+      }
+      box.replaceChildren(...sheets);
+    }
+  }
+
+  // The resting corner: the same fold, small, on the page you're on. Also works out how a
+  // page lies once it is folded all the way over.
+  function drawDog() {
+    const [W, H] = size(); if (!W) return;
+    DOG = Math.round(Math.min(120, Math.max(46, W * 0.1)));
+    const f = fold([W - DOG, H - DOG], W, H), over = fold([-W, H], W, H), set = (el, o) => Object.assign(el.style, o);
+    set($(".dog__under"), { clipPath: f.under, backgroundImage: `${f.cast}, var(--paper)` });
+    set($(".dog__flap"), { clipPath: f.back, transform: f.matrix, backgroundImage: `${f.roll}, var(--paper)` });
+    lying = { clip: over.back, matrix: over.matrix, bg: `${over.roll}, var(--paper)` };
+  }
+
   // The cover is board, not paper: it swings on its hinge instead of curling.
   // The folded corner belongs to whichever paper page lies underneath: it stays visible through
   // a turn (the page being turned draws its own fold), and the cover and last page have none.
@@ -364,12 +620,15 @@
     // shade the board as it tilts away from the light (an overlay: a filter would flatten its 3D edges)
     const dim = (Math.sin(rad) * 0.38).toFixed(3);
     el.querySelector(".cover__shade").style.opacity = a < -90 ? "0" : dim;
-    el.querySelector(".cover__inside").style.filter = `brightness(${1 - dim})`;
-    el.style.opacity = a < -155 ? String((180 + a) / 25) : "";
+    el.querySelector(".cover__dusk").style.opacity = dim;
+    book.classList.toggle("is-open", a < -150); // it comes to rest beside the pages, lining up
     el.classList.toggle("flipped", a < -90);
     setDog(a < -70 && hasDog(turn.underIdx)); // shows once the cover has swung clear of the corner
     shade.style.clipPath = "";
-    shade.style.backgroundImage = `linear-gradient(90deg, rgba(20,24,26,${(0.5 * Math.min(1, t * 6) * (1 - t)).toFixed(3)}) 0%, rgba(20,24,26,0) ${Math.round(25 + 60 * (1 - t))}%)`;
+    // the same shadow all the way, only faded and stretched, so nothing is redrawn while it swings
+    if (!shade.classList.contains("is-hard")) { shade.classList.add("is-hard"); shade.style.backgroundImage = ""; }
+    shade.style.opacity = (0.5 * Math.min(1, t * 6) * (1 - t)).toFixed(3);
+    shade.style.transform = `scaleX(${(0.25 + 0.6 * (1 - t)).toFixed(3)})`;
   }
 
   function render(P) {
@@ -381,20 +640,21 @@
     // the next page's folded corner only shows once the turning page is well clear of the corner;
     // while you're hovering or dragging, the lifted page carries the only fold
     setDog(hasDog(turn.underIdx) && !turn.peek && !drag && P[0] < W * 0.4);
-    const dx = W - P[0], dy = H - P[1], len = Math.hypot(dx, dy);
-    if (len < 0.5) { turn.top.style.clipPath = ""; flap.style.clipPath = shade.style.clipPath = polygon([]); return; }
-    const n = [dx / len, dy / len], M = [(W + P[0]) / 2, (H + P[1]) / 2], k = M[0] * n[0] + M[1] * n[1];
-    const rect = [[0, 0], [W, 0], [W, H], [0, H]];
-    const cut = polygon(halfPlane(rect, M, n, 1));
-    turn.top.style.clipPath = polygon(halfPlane(rect, M, n, -1));
-    flap.style.clipPath = shade.style.clipPath = cut;
-    flap.style.transform = `matrix(${1 - 2 * n[0] * n[0]},${-2 * n[0] * n[1]},${-2 * n[0] * n[1]},${1 - 2 * n[1] * n[1]},${2 * k * n[0]},${2 * k * n[1]})`;
-    const ang = (Math.atan2(n[0], -n[1]) * 180) / Math.PI;
-    const L = Math.abs(W * n[0]) + Math.abs(H * n[1]);
-    const f = (((M[0] - W / 2) * n[0] + (M[1] - H / 2) * n[1]) / L + 0.5) * 100;
-    const spread = Math.min(16, 3 + (len / W) * 14);
-    flap.style.backgroundImage = `linear-gradient(${ang}deg, transparent ${f - 1}%, rgba(20,24,26,.2) ${f}%, rgba(255,255,255,.45) ${f + 1.2}%, rgba(255,255,255,0) ${f + spread}%, rgba(20,24,26,.1) 100%), var(--noise)`;
-    shade.style.backgroundImage = `linear-gradient(${ang}deg, transparent ${f}%, rgba(20,24,26,.5) ${f + 0.2}%, rgba(20,24,26,0) ${f + spread}%)`;
+    const f = fold(P, W, H);
+    // coming down on the left it slides along the wire into its own resting place, and its shadow closes up
+    const t = (W - P[0]) / W, down = smooth(t, 1.7, 2), at = pose(turn.sheet), wrap = flap.parentElement;
+    wrap.style.transform = `translate(calc(var(--u) * ${(-smooth(t, 1.92, 2)).toFixed(3)}), ${(at.y * down).toFixed(2)}px) rotate(${(at.r * down).toFixed(3)}deg)`;
+    wrap.style.setProperty("--lift", (1 - down).toFixed(3));
+    shade.style.opacity = (1 - down).toFixed(3);
+    // in the air the page passes over the wire; as it lies down the loops come through its holes
+    const through = 100 * smooth(t, 1.9, 1.995);
+    wireFront.style.clipPath = `inset(0 0 0 ${(100 - through).toFixed(1)}%)`;
+    spiral.style.clipPath = through ? `inset(0 ${through.toFixed(1)}% 0 0)` : "";
+    if (!f) { turn.top.style.clipPath = ""; flap.style.clipPath = shade.style.clipPath = polygon([]); return; }
+    turn.top.style.clipPath = f.keep;
+    wrap.style.setProperty("--shade", (0.38 * (1 - f.curl)).toFixed(3)); // the resting curl casts nothing on its own page
+    flap.style.clipPath = f.back; flap.style.transform = f.matrix; flap.style.backgroundImage = `${f.roll}, var(--paper)`;
+    shade.style.clipPath = f.under; shade.style.backgroundImage = f.cast;
   }
 
   // Prepare a turn from the current page to page `to`.
@@ -405,12 +665,16 @@
     pages.forEach((p) => p.el.classList.remove("is-current", "is-under", "is-top"));
     top.classList.add("is-top"); under.classList.add("is-under");
     if (forward) under.scrollTop = 0; // a page you turn to starts at its top
-    flap.style.backgroundColor = top.classList.contains("page--cover") ? "#5a5f63" : "";
     book.classList.add("turning");
     const underIdx = pages.findIndex((p) => p.el === under);
-    spiral.classList.remove("jiggle"); void spiral.offsetWidth; spiral.classList.add("jiggle");
-    turn = { to, forward, top, under, underIdx, P: null, hard: top.classList.contains("page--cover") };
+    const sheet = forward ? cur : to; // the page that moves
+    if (!forward && sheet > 0) layPile(sheet - 1); // it is lifted off the pile
+    flap.replaceChildren(...[ghost(sheet)].filter(Boolean));
+    turn = { to, forward, top, under, underIdx, sheet, P: null, hard: top.classList.contains("page--cover") };
     book.classList.toggle("hard", turn.hard);
+    // sheets that stay on the left during this turn; closing the cover carries them along
+    book.classList.toggle("has-turned", turn.hard ? Math.max(cur, to) > 1 : Math.min(cur, to) > 1);
+    if (turn.hard && forward) layPile(to - 1);
     const [W, H] = size();
     render(forward ? rest() : [-W, H]);
   }
@@ -419,14 +683,19 @@
     stop();
     drag = null;
     if (!turn) return;
-    const { to, top, under } = turn;
+    const { to, top, under, sheet, forward, hard } = turn;
     top.style.clipPath = top.style.transform = top.style.filter = top.style.opacity = "";
     const coverShade = top.querySelector(".cover__shade"); if (coverShade) coverShade.style.opacity = "0";
     top.classList.remove("flipped");
     book.classList.remove("hard");
     [top, under].forEach((el) => el.classList.remove("is-top", "is-under"));
     book.classList.remove("turning");
+    wireFront.style.clipPath = "inset(0 0 0 100%)";
+    spiral.style.clipPath = "";
+    shade.style.opacity = shade.style.transform = ""; shade.classList.remove("is-hard");
     turn = null;
+    if (landed && forward && !hard) layPile(sheet); // it stays where it came down
+    else if (!landed && !forward) layPile(cur - 1);
     land(landed ? to : cur);
   }
 
@@ -445,7 +714,7 @@
   }
 
   // Turn to a page with the full animation.
-  function go(target, { focus = false, then = null } = {}) {
+  function go(target, { focus = false, then = null, onTheWay = false } = {}) {
     const to = typeof target === "number" ? target : Math.max(0, indexOf(target));
     if (to < 0 || to >= pages.length) return;
     if (turn) finish(true);
@@ -453,10 +722,11 @@
     if (cur < 0) return land(to);
     if (deskMode) {
       const ipadAt = indexOf("ipad");
+      passing = onTheWay || to === ipadAt || (cur === ipadAt && to !== 0);
       if (to === ipadAt) {
         // close the sketchbook, then set the iPad down on it
         if (cur === 0) return land(to, { focus });
-        return go(0, { then: () => setTimeout(() => land(ipadAt, { focus }), 120) });
+        return go(0, { onTheWay: true, then: () => setTimeout(() => land(ipadAt, { focus }), reduceMotion.matches ? 0 : 420) });
       }
       if (cur === ipadAt) {
         // lift the iPad off, then open the sketchbook to the page
@@ -466,6 +736,7 @@
       }
     }
     begin(to);
+    if (turn.hard) viewCover(to === 0 && !passing);
     const [W, H] = size(), lift = turn.hard ? 0 : H * 0.14;
     const after = () => { finish(true); if (focus) pages[cur].el.focus({ preventScroll: true }); if (then) then(); };
     if (turn.forward) animate(rest(), [-W, H], 950, lift, after);
@@ -484,7 +755,7 @@
       document.querySelector(".desk").classList.toggle("ipad-mode", toIpad);
       [stage, corner, backBtn].forEach((el) => { el.inert = toIpad; });
       deskIpad.setAttribute("aria-hidden", String(!toIpad)); deskIpad.inert = !toIpad;
-      if (focus && toIpad) setTimeout(() => device.el.querySelector(".tile").focus({ preventScroll: true }), 700);
+      if (focus && toIpad) setTimeout(() => device.el.querySelector(".tile").focus({ preventScroll: true }), 1200);
     }
     history.replaceState(null, "", p.id === "ipad" && device && device.isOpen() ? location.hash : `#/${p.id}`);
     tabs.forEach((t, k) => t.setAttribute("aria-current", String(sections[k][0] === p.section)));
@@ -492,18 +763,25 @@
     corner.hidden = i === pages.length - 1;
     setDog(hasDog(i) && !toIpad);
     corner.setAttribute("aria-label", i === 0 ? "Open the sketchbook" : "Next page");
+    if (toIpad) passing = false;
+    viewCover(i === 0 && !passing);
     book.classList.toggle("cover-current", i === 0 || toIpad);
+    book.classList.toggle("is-open", i !== 0 && !toIpad);
+    book.classList.toggle("has-turned", i > 1 && !toIpad);
+    if (i > 1 && !toIpad && !$(".turned").childElementCount) layPile(i - 1);
     stage.querySelectorAll("video").forEach((v) => v.pause());
     // handwriting writes itself in on arrival; the name on the cover only does so if the site opens on the cover
     if (!(p.id === "cover" && coverWritten)) p.el.querySelectorAll(".write").forEach((w) => { w.classList.remove("writing"); void w.offsetWidth; w.classList.add("writing"); });
     coverWritten = true;
+    // have the neighbouring drawings ready before their page is turned
+    [i - 1, i + 1].forEach((n) => pages[n] && pages[n].el.querySelectorAll('img[loading="lazy"]').forEach((m) => { m.loading = "eager"; }));
     sizeInk(p.el);
     updateErase();
   }
 
   /* ---------- grabbing the corner ---------- */
   let drag = null; // { x, y, moved }
-  const local = (e) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const local = (e) => { const r = stage.getBoundingClientRect(); const k = stage.clientWidth / r.width || 1; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
 
   // In the closing-book iPad mode, the page after the last drawing is the iPad: the corner
   // then closes the book and sets the iPad down instead of curling a page.
@@ -540,7 +818,7 @@
     const [W, H] = size(), moved = drag.moved;
     drag = null;
     const P = turn.P || rest();
-    if (!moved || P[0] < W * 0.8 || e.type === "keyup") animate(P, [-W, H], moved ? 600 : 900, moved ? H * 0.06 : H * 0.14, () => finish(true));
+    if (!moved || P[0] < W * 0.8 || e.type === "keyup") { if (turn.hard) viewCover(false); animate(P, [-W, H], moved ? 600 : 900, moved ? H * 0.06 : H * 0.14, () => finish(true)); }
     else animate(P, rest(), 380, 0, () => finish(false));
   };
   corner.addEventListener("pointerup", release);
@@ -549,11 +827,15 @@
   corner.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); step(1); } });
 
   backBtn.addEventListener("click", () => step(-1));
+  $(".leaf-back").addEventListener("click", () => step(-1)); // the turned pages on the left
   document.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest("video, input, textarea"))) return;
     const inDevice = device && device.isOpen() && pages[cur] && pages[cur].id === "ipad";
     if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); if (!(inDevice && device.stepArt(1))) step(1); }
     if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); if (!(inDevice && device.stepArt(-1))) step(-1); }
+    if (inDevice && (e.key === "+" || e.key === "=")) device.zoomBy(1.5);
+    if (inDevice && e.key === "-") device.zoomBy(1 / 1.5);
+    if (inDevice && e.key === "0") device.resetZoom();
     if (e.key === "Escape") { if (inDevice) device.close(); else if (pencilOn) setPencil(false); }
   });
 
@@ -619,7 +901,7 @@
   addEventListener("pointercancel", () => penShadow.classList.remove("is-pressed"));
 
   function sizeInk(pageEl) {
-    const c = pageEl.querySelector(".ink"), r = pageEl.getBoundingClientRect();
+    const c = pageEl.querySelector(".ink"), r = { width: pageEl.offsetWidth, height: pageEl.offsetHeight }; // its real size, however far back the view is
     if (!r.width) return;
     const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width * dpr), hh = Math.round(r.height * dpr);
     if (c.width === w && c.height === hh) return;
@@ -629,20 +911,19 @@
     const ctx = c.getContext("2d");
     if (keep) ctx.drawImage(keep, 0, 0, w, hh);
   }
-  stage.addEventListener("pointerdown", (e) => {
-    const c = e.target.closest(".ink"); if (!c) return;
-    e.preventDefault(); getSelection().removeAllRanges(); // drawing never starts or keeps a text selection
-    const ctx = c.getContext("2d"), dpr = c.width / c.clientWidth;
-    const dark = c.closest(".page--cover");
-    const pos = (ev) => { const r = c.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top, ev.pressure || 0.5]; };
+  // One stroke on a canvas: pos turns an event into [x, y, pressure] in screen pixels, k is canvas pixels per screen pixel.
+  function startStroke(c, e, { pos, k, colour }) {
+    const ctx = c.getContext("2d"), fresh = !marks.has(c);
+    let before = null;
+    if (e.pointerType === "touch") { before = document.createElement("canvas"); before.width = c.width; before.height = c.height; before.getContext("2d").drawImage(c, 0, 0); }
     // Smoothing works like a stabiliser: the drawn point trails the pen by a set amount,
     // which irons out wobble, and the stroke is laid down as curves through midpoints.
     const lag = (smoothing / 100) * 0.9;
     let raw = pos(e), sm = raw.slice(), ctrl = raw.slice(), from = raw.slice();
     const curve = (a, cp, b, pressure) => {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(k, 0, 0, k, 0, 0);
       ctx.lineCap = ctx.lineJoin = "round";
-      ctx.strokeStyle = dark ? "#f4f3ee" : "#26282b";
+      ctx.strokeStyle = colour;
       ctx.globalAlpha = 0.45 + pressure * 0.45;
       ctx.lineWidth = 0.7 + pressure * 2.6;
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(cp[0], cp[1], b[0], b[1]); ctx.stroke();
@@ -653,16 +934,32 @@
       curve(from, ctrl, mid, sm[2]);
       from = mid; ctrl = sm.slice();
     };
-    c.setPointerCapture(e.pointerId);
-    const move = (ev) => {
-      const list = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [];
-      for (const pe of list.length ? list : [ev]) { raw = pos(pe); advance(raw); }
-      if (!marks.has(c)) { marks.add(c); updateErase(); }
+    return {
+      move(ev) {
+        const list = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [];
+        for (const pe of list.length ? list : [ev]) { raw = pos(pe); advance(raw); }
+        if (!marks.has(c)) { marks.add(c); updateErase(); }
+      },
+      end() { // let the trailing line catch up to where the pen lifted
+        for (let i = 0; i < 12 && Math.hypot(raw[0] - sm[0], raw[1] - sm[1]) > 0.5; i++) advance(raw);
+        curve(from, ctrl, raw, sm[2]);
+        if (!marks.has(c)) { marks.add(c); updateErase(); }
+      },
+      cancel() {
+        if (before) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(before, 0, 0); }
+        if (fresh) { marks.delete(c); updateErase(); }
+      },
     };
+  }
+  stage.addEventListener("pointerdown", (e) => {
+    const c = e.target.closest(".ink"); if (!c) return;
+    e.preventDefault(); getSelection().removeAllRanges(); // drawing never starts or keeps a text selection
+    const stroke = startStroke(c, e, { k: c.width / c.clientWidth, colour: c.closest(".page--cover") ? "#f4f3ee" : "#26282b",
+      pos: (ev) => { const r = c.getBoundingClientRect(), f = c.clientWidth / r.width || 1; return [(ev.clientX - r.left) * f, (ev.clientY - r.top) * f, ev.pressure || 0.5]; } });
+    c.setPointerCapture(e.pointerId);
+    const move = (ev) => stroke.move(ev);
     const up = () => {
-      // let the trailing line catch up to where the pen lifted
-      for (let i = 0; i < 12 && Math.hypot(raw[0] - sm[0], raw[1] - sm[1]) > 0.5; i++) advance(raw);
-      curve(from, ctrl, raw, sm[2]);
+      stroke.end();
       c.removeEventListener("pointermove", move); c.removeEventListener("pointerup", up); c.removeEventListener("pointercancel", up);
     };
     c.addEventListener("pointermove", move); c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
@@ -673,17 +970,29 @@
   let smoothing = +(localStorage.getItem("pencil-smoothing") ?? smoothInput.value);
   smoothInput.value = smoothing;
   smoothInput.addEventListener("input", () => { smoothing = +smoothInput.value; localStorage.setItem("pencil-smoothing", smoothing); });
-  function updateErase() { const c = pages[cur] && pages[cur].el.querySelector(".ink"); eraseBtn.hidden = !(c && marks.has(c)); }
+  // the page's drawing, or the open piece's when the iPad is out
+  function inkNow() {
+    if (!pages[cur]) return null;
+    return device && pages[cur].id === "ipad" ? device.ink() : pages[cur].el.querySelector(".ink");
+  }
+  function updateErase() {
+    const c = inkNow(), onIpad = !!device && !!pages[cur] && pages[cur].id === "ipad";
+    eraseBtn.hidden = !(c && marks.has(c));
+    eraseBtn.textContent = onIpad ? "wipe it clean" : "rub out this page";
+    pencil.setAttribute("aria-label", onIpad ? "Pick up the Apple Pencil to draw on an open piece" : "Pick up the pencil to draw on any page");
+  }
   eraseBtn.addEventListener("click", () => {
-    const c = pages[cur].el.querySelector(".ink");
-    c.getContext("2d").clearRect(0, 0, c.width, c.height); marks.delete(c); updateErase();
+    const c = inkNow(); if (!c) return;
+    const ctx = c.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height); marks.delete(c); updateErase();
   });
+
 
   /* ======================================================
      Start
      ====================================================== */
-  drawSpiral();
-  addEventListener("resize", () => { drawSpiral(); if (cur >= 0) sizeInk(pages[cur].el); });
+  drawSpiral(); drawDog();
+  addEventListener("resize", () => { drawSpiral(); drawDog(); if (cur > 1) layPile(pileTop); if (cur >= 0) sizeInk(pages[cur].el); });
   const route = () => {
     const id = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const m = device && id.match(/^ipad\/(\d+)$/);

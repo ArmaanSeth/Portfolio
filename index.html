@@ -8,18 +8,31 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=Reenie+Beanie&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="preload" as="image" href="assets/ui/linen.webp?v=7">
+  <link rel="preload" as="image" href="assets/ui/wire-open.webp?v=6">
+  <link rel="stylesheet" href="styles.css?v=66">
 </head>
 <body>
   <main class="desk">
+    <div class="scene">
     <div class="book">
+      <div class="opened-shadow" aria-hidden="true"></div>
+      <div class="cast" aria-hidden="true"></div>
+      <div class="cast cast--curl" aria-hidden="true"></div>
+      <div class="gutter" aria-hidden="true"></div>
+      <div class="opened" aria-hidden="true"></div>
+      <div class="backboard" aria-hidden="true"></div>
+      <div class="turned" aria-hidden="true"></div>
       <div class="stack" aria-hidden="true"></div>
       <div class="pages">
+        <div class="dog" aria-hidden="true"><div class="dog__under"></div><div class="dog__wrap"><div class="dog__flap"></div></div></div>
         <div class="fold-shadow" aria-hidden="true"></div>
         <div class="flap-wrap" aria-hidden="true"><div class="flap"></div></div>
       </div>
-      <svg class="spiral" aria-hidden="true"></svg>
+      <div class="spiral" aria-hidden="true"></div>
+      <div class="spiral spiral--front" aria-hidden="true"></div>
       <button type="button" class="corner" aria-label="Next page"></button>
+      <button type="button" class="leaf-back" tabindex="-1" aria-hidden="true"></button>
       <button type="button" class="back">← back a page</button>
       <nav class="tabs" aria-label="Sketchbook sections"></nav>
     </div>
@@ -27,13 +40,28 @@
     <div class="tools">
       <button type="button" class="pencil" aria-pressed="false" aria-label="Pick up the pencil to draw on any page">
         <svg viewBox="0 0 200 20" aria-hidden="true">
-          <rect x="1" y="3.5" width="14" height="13" rx="3.5" fill="#c98c84"/>
-          <rect x="13" y="2.6" width="14" height="14.8" fill="#a9afb4"/>
-          <rect x="16" y="2.6" width="1.4" height="14.8" fill="#7d8388"/><rect x="21" y="2.6" width="1.4" height="14.8" fill="#7d8388"/>
-          <rect x="27" y="3" width="133" height="14" fill="#d9a62e"/>
-          <rect x="27" y="7.6" width="133" height="1.3" fill="#b8871d"/><rect x="27" y="12" width="133" height="1.3" fill="#e9c25a"/>
-          <path d="M160 3 C163 5 161 7 164 8.5 C161 10 163 13 160 17 L188 10.6 L188 9.4 Z" fill="#e6cfa6"/>
-          <path d="M180 8.1 L195 10 L180 11.9 Z" fill="#2a2b2d"/>
+          <defs>
+            <linearGradient id="p-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a12"/><stop offset=".27" stop-color="#e2a11c"/><stop offset=".29" stop-color="#f6c040"/><stop offset=".62" stop-color="#eeb02c"/><stop offset=".64" stop-color="#cf8f14"/><stop offset="1" stop-color="#a66d08"/></linearGradient>
+            <linearGradient id="p-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#77746e"/><stop offset=".3" stop-color="#f4f2ee"/><stop offset=".55" stop-color="#b9b6ae"/><stop offset=".8" stop-color="#8b8881"/><stop offset="1" stop-color="#5d5a54"/></linearGradient>
+            <linearGradient id="p-rub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0626c"/><stop offset=".35" stop-color="#ea98a0"/><stop offset="1" stop-color="#a94e59"/></linearGradient>
+            <linearGradient id="p-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c79d6d"/><stop offset=".4" stop-color="#f0d3ab"/><stop offset="1" stop-color="#b08355"/></linearGradient>
+            <linearGradient id="a-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d7d2"/><stop offset=".16" stop-color="#ffffff"/><stop offset=".42" stop-color="#fbfaf7"/><stop offset=".68" stop-color="#e3e1dc"/><stop offset=".9" stop-color="#bdbab3"/><stop offset="1" stop-color="#a9a69f"/></linearGradient>
+          </defs>
+          <g class="p-wood">
+          <path d="M5 3.2H14V16.8H5Q1 16 1 10T5 3.2Z" fill="url(#p-rub)"/>
+          <rect x="12.5" y="2.4" width="18" height="15.2" rx=".8" fill="url(#p-metal)"/>
+          <path d="M15.2 2.4V17.6M17.4 2.4V17.6M25.6 2.4V17.6M27.8 2.4V17.6" stroke="#4e4b45" stroke-opacity=".55" stroke-width=".7"/>
+          <path d="M30.5 3H162V17H30.5Z" fill="url(#p-body)"/>
+          <path d="M162 3c2.6 1.4.4 3 3 4.6-2.6 1.6-.2 3.4-3 9.4L187 11.5V8.6Z" fill="url(#p-wood)"/>
+          <path d="M183 7.8L198 10 183 12.2c1.1-1.4 1.1-3 0-4.4Z" fill="#33312f"/>
+          </g>
+          <!-- on the iPad: an Apple Pencil, smooth and white, with the flat side and the seam before its tip -->
+          <g class="p-apple">
+            <path d="M6 4.4H171C180 5.6 189 7.9 196.6 9.2Q198.6 10 196.6 10.8C189 12.1 180 14.4 171 15.6H6Q1.4 15.2 1.4 10T6 4.4Z" fill="url(#a-body)"/>
+            <path d="M14 6.6H150" stroke="#fff" stroke-opacity=".9" stroke-width=".8"/>
+            <path d="M172 4.6Q173.4 10 172 15.4" fill="none" stroke="#8d8a83" stroke-width=".55"/>
+            <path d="M191.5 8.3Q192.3 10 191.5 11.7" fill="none" stroke="#a5a29b" stroke-width=".4"/>
+          </g>
         </svg>
       </button>
       <p class="pencil-hint hand" aria-hidden="true">pick me up</p>
@@ -42,9 +70,13 @@
     </div>
 
     <p class="desk__hint hand" aria-hidden="true">drag the corner, or use ← →</p>
+    </div>
+
+    <div class="light" aria-hidden="true"></div>
   </main>
 
-  <script src="content.js"></script>
-  <script src="main.js"></script>
+  <script src="content.js?v=47"></script>
+  <script src="auto.js"></script>
+  <script src="main.js?v=63"></script>
 </body>
 </html>

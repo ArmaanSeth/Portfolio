@@ -4,9 +4,20 @@ A sketchbook you can flip through: my graphite and Procreate portraits, and the 
 
 Drawings and software projects. Plain HTML, CSS and JavaScript, no build step, so it can stay on GitHub Pages.
 
-## Updating it
+## Updating itself
 
-All text, projects and drawings live in `content.js`.
+Once a day GitHub runs `tools/update/update.js` (see `.github/workflows/update.yml`), which looks for new work and saves it to the site:
+
+- **Drawings:** any new pin on the Pinterest boards `portraits`, `sketches` (sketchbook) or `digital` (iPad). The pin's title becomes the drawing's title; without one it says "Untitled". Everything saved to those boards is shown, so keep other people's work on other boards.
+- **Projects:** a new public repository with a description and a website link. To add one without a website, give the repository the topic `portfolio`; to keep one out, give it the topic `no-portfolio`.
+- **Project pictures:** the first screenshot in each project's README, for all projects. Change it there and the site follows; without one, the project keeps the `image` set in `content.js`. It has to be a PNG, JPG or WebP under 3 MB, added to the README itself (dragged in on GitHub, or a file in the repository).
+- **Star counts** next to projects.
+
+What it finds goes into `auto.js`, where titles and notes can be edited and unwanted drawings deleted; they don't come back. Boards and rules are in `tools/update/settings.json`. To run it now: `node tools/update/update.js`, or "Run workflow" in the repository's Actions tab. GitHub pauses daily jobs after 60 days without a change to the repository; the Actions tab has a button to switch it back on.
+
+## Updating it by hand
+
+All text, projects and drawings live in `content.js`. The stickers on the cover are listed in `tools/stickers/stickers.js`; after changing them run `node tools/stickers/bake.js` to redraw the cover.
 
 1. Put images (jpg/png/webp) and timelapse videos (mp4/webm) in `assets/art/`.
 2. In `content.js`, list graphite/charcoal pieces under `paper` and Procreate pieces under `ipad`.
@@ -16,6 +27,11 @@ All text, projects and drawings live in `content.js`.
 Every drawing gets its own page in the sketchbook, in the order listed. Links like `#/sketchbook/3` open a specific page.
 
 A drawing without `src` shows a placeholder construction sketch.
+
+## The look
+
+- `assets/ui/` holds the photographic surfaces: desk, paper, book cloth, linen, tape and the wire binding. `desk.webp` carries the sunlight and leaf shadows; `shade.webp` is a soft light that lies over everything.
+- After changing `styles.css`, `main.js` or `content.js`, raise the `?v=` number in `index.html` so browsers fetch the new file.
 
 ## Running it locally
 

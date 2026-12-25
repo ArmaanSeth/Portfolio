@@ -1,0 +1,30 @@
+# Once a day: look for new drawings on Pinterest and new projects on GitHub, and put them on the site.
+# To run it straight away: the repository's Actions tab, "Update the sketchbook", Run workflow.
+name: Update the sketchbook
+on:
+  schedule:
+    - cron: "30 2 * * *" # 8:00 in the morning in India
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tools/update/update.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Save what's new
+        if: always()
+        run: |
+          git add auto.js tools/update/seen.json assets/art assets/projects
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add new drawings and projects"
+          git push

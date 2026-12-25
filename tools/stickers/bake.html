@@ -1,0 +1,55 @@
+<!doctype html><meta charset=utf-8><link href="https://fonts.googleapis.com/css2?family=Reenie+Beanie&display=swap" rel=stylesheet><script src="stickers.js"></script>
+<script>
+const QUOTE='“The real voyage of discovery consists not in seeking new landscapes, but in having new eyes”';
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c},cx=c=>c.getContext('2d',{willReadFrequently:true});
+const load=async s=>{const i=new Image();i.src=s;await i.decode();return i};
+const svgImg=async(s,w)=>{const m=s.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number),r=m[3]/m[2],P=.08; // a margin, so thick edges are not cropped
+ const vb=[m[0]-m[2]*P,m[1]-m[2]*P,m[2]*(1+2*P),m[3]+m[2]*2*P],W=w*(1+2*P),H=w*r+w*2*P;
+ const t=s.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `).replace(/viewBox="[^"]+"/,`viewBox="${vb.join(' ')}"`);
+ const c=mk(W,H);cx(c).drawImage(await load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t)),0,0,c.width,c.height);return{c,w,h:w*r}};
+async function art(st,w,tall){const {name,html}=st;
+ if(name==='quote'){const fs=w*(tall?.09:.102),c=mk(w,10);let g=cx(c);const L=['“The real voyage of','discovery consists not in','seeking new landscapes,','but in having new eyes”'];const lh=fs*1.0,h=lh*L.length+fs*.75;c.height=h;g=cx(c);g.fillStyle='#f3efe4';g.fillRect(0,0,w,h);g.fillStyle='#26292c';g.textAlign='center';g.font=fs+'px "Reenie Beanie"';L.forEach((t,i)=>g.fillText(t,w/2,fs*1.02+i*lh));return{c,w,h}}
+ if(name==='disc'){const c=mk(w,w),g=cx(c),i=await load('/p/assets/art/digital-07.jpg'),R=w/2;g.fillStyle='#fdfcf8';g.arc(R,R,R,0,7);g.fill();g.save();g.beginPath();g.arc(R,R,R*.955,0,7);g.clip();const s=w/i.width;g.drawImage(i,0,(w-i.height*s)/2,w,i.height*s);g.restore();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(R,R,R*.075,0,7);g.fill();return{c,w,h:w}}
+ if(name==='mushrooms'){const h=w*1.3,p=w/9.5,c=mk(w,h),g=cx(c);g.fillStyle='#f5f0e3';g.fillRect(0,0,w,h);const s=await svgImg(html.match(/<svg.*<\/svg>/s)[0],w*.78),m=w*.78*.08;g.save();g.beginPath();g.rect(w*.11,w*.11,w*.78,h-w*.22);g.clip();g.drawImage(s.c,w*.11-m,w*.11-m+(h-w*.22-s.h)/2);g.restore();
+  g.globalCompositeOperation='destination-out';const dot=(x,y)=>{g.beginPath();g.arc(x,y,p*.3,0,7);g.fill()};const nx=9,ny=Math.round(h/w*9);for(let i=0;i<=nx;i++){dot(w*i/nx,0);dot(w*i/nx,h)}for(let i=0;i<=ny;i++){dot(0,h*i/ny);dot(w,h*i/ny)}return{c,w,h}}
+ if(html.startsWith('<img')){const i=await load('/p/tools/stickers/'+html.match(/([\w-]+\.webp)/)[1]),h=w*i.height/i.width,c=mk(w,h),g=cx(c);g.imageSmoothingQuality='high';g.drawImage(i,0,0,w,h);return{c,w,h}}
+ return svgImg(html,w)}
+const blurA=(src,r,W,H)=>{const c=mk(W,H),g=cx(c);g.filter=`blur(${r}px)`;g.drawImage(src,0,0);const d=g.getImageData(0,0,W,H).data,o=new Float32Array(W*H);for(let i=0;i<o.length;i++)o[i]=d[i*4+3]/255;return o};
+// smooth random ground, 0..1
+const noise=(W,H,cell,seed)=>{let s=seed;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,gw=Math.ceil(W/cell)+3,gh=Math.ceil(H/cell)+3,G=Float32Array.from({length:gw*gh},rnd),f=t=>t*t*(3-2*t);return(x,y)=>{const u=x/cell,v=y/cell,a=u|0,b=v|0,p=f(u-a),q=f(v-b);return(G[b*gw+a]*(1-p)+G[b*gw+a+1]*p)*(1-q)+(G[(b+1)*gw+a]*(1-p)+G[(b+1)*gw+a+1]*p)*q}};
+async function bake(tall,W,H,file){
+ // the cloth's weave as height: its fine detail, without the broad light and dark
+ const cl=await load('/p/assets/ui/cloth.webp'),A=mk(W,H),B=mk(W,H);cx(A).drawImage(cl,0,0,W,H);const bg=cx(B);bg.filter='blur(9px)';bg.drawImage(A,0,0);const a=cx(A).getImageData(0,0,W,H).data,b=bg.getImageData(0,0,W,H).data,wv=new Float32Array(W*H);let dev=0;for(let i=0;i<W*H;i++){wv[i]=a[i*4+1]-b[i*4+1];dev+=wv[i]*wv[i]}dev=Math.sqrt(dev/W/H);for(let i=0;i<W*H;i++)wv[i]=Math.max(-2.2,Math.min(2.2,wv[i]/dev));
+ const O=new Float32Array(W*H*4),under=mk(W,H),ug=cx(under),k=W/(tall?1000:2000)*(tall?1.35:1);let sd=7;const GX=W*(tall?.115:.052),gu=W*(tall?.0025:.001)*1.0,groove=x=>{const u=(x-GX)/gu;return[-.40*Math.exp(-((u+2)**2)/9)+.26*Math.exp(-((u-5)**2)/8)-.05*Math.exp(-u*u/90),u*Math.exp(-u*u/36)]};
+ const over=(i,r,g,bl,al)=>{const j=i*4,A0=O[j+3],o=al+A0*(1-al);if(o<=0)return;O[j]=(r*al+O[j]*A0*(1-al))/o;O[j+1]=(g*al+O[j+1]*A0*(1-al))/o;O[j+2]=(bl*al+O[j+2]*A0*(1-al))/o;O[j+3]=o};
+ for(const st of STICKERS){const at=st.at[tall?1:0];if(!at||!at[2])continue;sd+=131;const w=at[2]/100*W,{c,h}=await art(st,w,tall),L=mk(W,H),lg=cx(L);
+  const ox=(c.width-w)/2,oy=(c.height-h)/2;lg.translate(at[0]/100*W+w/2,at[1]/100*H+h/2);lg.rotate(at[3]*Math.PI/180);lg.imageSmoothingQuality='high';lg.drawImage(c,-w/2-ox,-h/2-oy);
+  const D=lg.getImageData(0,0,W,H).data,n=W*H;
+  {const S0=D.slice(),x0=Math.floor(GX-16*gu),x1=Math.ceil(GX+16*gu);for(let y=0;y<H;y++)for(let x=x0;x<x1;x++){const u=(x-GX)/gu,s=x+u*.34*Math.exp(-u*u/40)*gu,a=Math.floor(s),f=s-a;for(let c=0;c<4;c++)D[(y*W+x)*4+c]=S0[(y*W+a)*4+c]*(1-f)+S0[(y*W+a+1)*4+c]*f}
+   lg.setTransform(1,0,0,1,0,0);lg.putImageData(new ImageData(D,W,H),0,0)}
+  if(st.name==='mark'){for(let i=0;i<n;i++)if(D[i*4+3]){const v=1+wv[i]*.13,al=D[i*4+3]/255*Math.max(.25,Math.min(.95,.84+wv[i]*.2));over(i,D[i*4]*v,D[i*4+1]*v,D[i*4+2]*v,al)}continue}
+  const paper=['quote','label','mushrooms'].includes(st.name),e1=blurA(L,1.1*k,W,H),s1=blurA(L,1.3*k,W,H),s2=blurA(L,4*k,W,H),below=blurA(under,2.3*k,W,H),s3=blurA(L,11*k,W,H),wide=blurA(L,14*k,W,H);
+  const wob=noise(W,H,150*k,sd*7+1),wob2=noise(W,H,46*k,sd*3+5),tilt=(Math.sin(sd)*.5)*150*k,B1=(270+90*Math.sin(sd*1.7))*k;
+  // contact shadow: thin and tight, because vinyl lies flat on the cloth
+  const S=(f,x,y,dx,dy)=>{x-=dx;y-=dy;return x<0||y<0?0:f[y*W+x]},o1=Math.round(1.2*k),o2=Math.round(2.4*k);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,q=Math.min(.86,S(s1,x,y,o1,o1)*.46+S(s2,x,y,1,1)*.36+Math.pow(s3[i],1.5)*.85)*(1+.35*Math.exp(-(((x-GX)/gu)**2)/20));if(q>.004)over(i,8,8,10,q*(1-D[i*4+3]/255*.98))}
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,al=D[i*4+3]/255;if(al<.004)continue;
+   // light from the upper left: slope of the weave, of whatever lies underneath, of the cut edge and of small ripples
+   const gr=groove(x),ws=(wv[i]-wv[i-W-1])*.5,us=((below[i+W+1]-below[i-W-1])*k)*3.2,es=((e1[i+W+1]-e1[i-W-1])*k)*(paper?.8:1.5),rip=(wob2(x+3,y+3)-wob2(x,y))*4;
+   let v=1+wv[i]*(paper?.022:.03)+ws*(paper?.022:.034)+us*.30+gr[0]+rip*.10*(paper?.5:1);
+   v+=es>0?es*.5:es*.62;
+   v*=.965+.06*wob(x,y);
+   let r=D[i*4]*v,g=D[i*4+1]*v,bl=D[i*4+2]*v;
+   // gloss: the window's sun rays, lying along the desk's, broken up by ripples, weave and ridges
+   if(!paper){const pos=(x*.707-y*.707)+tilt+(wob(x,y)-.5)*95*k+(wob2(x,y)-.5)*22*k+ws*1.1*k+us*14*k+gr[1]*15*k,P=((pos%(620*k))+620*k)%(620*k);
+    const band=(c0,wd,soft)=>{const d=Math.abs(P-c0)-wd;return d<0?1:Math.exp(-d*d/(2*soft*soft))};
+    let G=band(B1,17*k,9*k)*.33+band(B1+48*k,4*k,5*k)*.2+band(B1-190*k,60*k,60*k)*.07;
+    G*=(.78+.30*wob(x+99*k,y))*(1-.10*Math.max(0,-wv[i]))*(.72+.28*Math.min(1,wide[i]*1.1));G+=Math.max(0,es)*.22+Math.max(0,us)*.10;G=Math.min(.62,G);
+    r+=(255-r)*G;g+=(253-g)*G;bl+=(246-bl)*G}
+   over(i,Math.max(0,Math.min(255,r)),Math.max(0,Math.min(255,g)),Math.max(0,Math.min(255,bl)),al)}
+  ug.drawImage(L,0,0);await fetch('/log',{method:'POST',body:(tall?'tall ':'wide ')+st.name})}
+ const out=mk(W,H),g=cx(out),I=g.createImageData(W,H);for(let i=0;i<W*H;i++){I.data[i*4]=O[i*4];I.data[i*4+1]=O[i*4+1];I.data[i*4+2]=O[i*4+2];I.data[i*4+3]=O[i*4+3]*255}g.putImageData(I,0,0);
+ const save=async(c,n,q)=>fetch('/save?name='+n,{method:'POST',body:await new Promise(r=>c.toBlob(r,'image/webp',q))});await save(out,file+'.webp',.86);
+ const t=mk(W,H),tg=cx(t);tg.drawImage(cl,0,0,W,H);tg.drawImage(out,0,0);await fetch('/save?name='+file+'.jpg',{method:'POST',body:await new Promise(r=>t.toBlob(r,'image/jpeg',.9))})}
+(async()=>{try{await document.fonts.load('40px "Reenie Beanie"');const q=location.search;if(!q.includes('tall'))await bake(false,2000,1414,'stickers');if(!q.includes('wide'))await bake(true,1000,1414,'stickers-tall')}catch(e){await fetch('/log',{method:'POST',body:e.stack})}fetch('/done',{method:'POST'})})()
+</script>
