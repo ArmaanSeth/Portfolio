@@ -1,4 +1,5 @@
-// Written by tools/update/update.js. You can edit titles and notes here, or delete a drawing; it won't come back.
+// Written by tools/update/update.js. A title typed on Pinterest wins over the one here.
+// You can edit notes and titles in the lists, or delete a drawing; it won't come back.
 window.PORTFOLIO_AUTO = {
   "stars": {
     "ChatPDF": 132
@@ -38,5 +39,18 @@ window.PORTFOLIO_AUTO = {
   "images": {
     "ArmaanSeth/MineBot": "assets/projects/minebot-2fac3975.png",
     "AsyncGuys/HealthCare-web": "assets/projects/healthcare-web-4030b27e.jpg"
+  },
+  "titles": {
+    "assets/art/digital-04.jpg": "Jack Nicholson",
+    "assets/art/digital-05.jpg": "Anthony Hopkins",
+    "assets/art/pin-33a93533d0.jpg": "Mau billi",
+    "assets/art/portrait-06.jpg": "Steve Holland doc savage",
+    "assets/art/portrait-07.jpg": "Joaquin Phoenix Gladiator",
+    "assets/art/portrait-09.jpg": "Michael Caine",
+    "assets/art/portrait-10.jpg": "Elle Fanning",
+    "assets/art/portrait-11.jpg": "Kate Beckinsale",
+    "assets/art/portrait-12.jpg": "Patrick Stewart",
+    "assets/art/portrait-19.jpg": "Robert De Niro - Taxi driver",
+    "assets/art/portrait-25.jpg": "Elizabeth Lail"
   }
 };

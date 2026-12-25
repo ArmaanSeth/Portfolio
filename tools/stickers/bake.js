@@ -1,6 +1,6 @@
 // Edit stickers.js (which stickers, where, how big), then run:  node tools/stickers/bake.js
 // It draws them all onto the cover's cloth in a hidden Edge window and saves the pictures the site shows to assets/ui/.
-// Afterwards raise the ?v= numbers of the stickers pictures in styles.css.
+// Afterwards raise the ?v= numbers of the stickers pictures in main.js.
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const B=__dirname,P=path.join(__dirname,'../..'),page='bake.html',q='';
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'};

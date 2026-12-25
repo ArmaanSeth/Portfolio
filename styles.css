@@ -71,26 +71,26 @@ h1, h2, h3, p { margin: 0; }
 .is-open .spiral { background-image: url("assets/ui/wire-open.webp?v=6"); }
 
 /* ---------- the rest of the book: the opened cover lying to the left, and the back board ---------- */
-.opened, .backboard { position: absolute; top: -6px; bottom: -6px; background: url("assets/ui/linen.webp?v=7") 0 0 / var(--grain), #cfcac0; }
+.opened, .backboard { position: absolute; top: -6px; bottom: -6px; background: var(--linen, none) 0 0 / var(--grain), #cfcac0; }
 /* at rest the opened cover is drawn exactly as it is while swinging (same box, same turn on the same
    hinge), so nothing changes when it settles. It is kept ready, invisible, from the start. */
 .opened {
   inset: -6px -10px -6px 0; border-radius: 2px 3px 3px 2px; transform-origin: calc(var(--u) * -.5) 50%; transform: rotateY(-180deg);
-  background: var(--lining), url("assets/ui/linen.webp?v=7") 0 0 / var(--grain), #cfcac0; box-shadow: 0 0 0 .5px rgba(110, 100, 82, .6); opacity: 0;
+  background: var(--lining), var(--linen, none) 0 0 / var(--grain), #cfcac0; box-shadow: 0 0 0 .5px rgba(110, 100, 82, .6); opacity: 0;
 }
 .is-open:not(.hard) .opened { opacity: 1; }
 /* the book's own shadows, worked out from one sun standing up and to the left: sharp where they start,
    softer the further they fall. The lifted corner adds its own when the book is open, and the cover's
    gathers on the desk as it comes down. */
 .cast, .opened-shadow { position: absolute; pointer-events: none; background: center / 100% 100% no-repeat; }
-.cast { left: -7.246%; width: 130.193%; top: -10.246%; height: 137.57%; background-image: url("assets/ui/cast-book.webp?v=8"); }
-.cast--curl { background-image: url("assets/ui/cast-curl.webp?v=8"); opacity: 0; transition: opacity 320ms ease-out; }
+.cast { left: -7.246%; width: 130.193%; top: -10.246%; height: 137.57%; background-image: var(--cast-book, none); }
+.cast--curl { background-image: var(--cast-curl, none); opacity: 0; transition: opacity 320ms ease-out; }
 .is-open .cast--curl { opacity: 1; }
-.opened-shadow { left: -109.66%; width: 112.08%; top: -10.246%; height: 129.03%; background-image: url("assets/ui/cast-cover.webp?v=8"); opacity: 0; transition: opacity 320ms ease-out; }
+.opened-shadow { left: -109.66%; width: 112.08%; top: -10.246%; height: 129.03%; background-image: var(--cast-cover, none); opacity: 0; transition: opacity 320ms ease-out; }
 .is-open .opened-shadow { opacity: 1; }
 .backboard {
   left: 0; right: -13px; border-radius: 1px 4px 4px 1px; opacity: 0; transition: opacity 220ms;
-  background-image: linear-gradient(rgba(84, 68, 42, .2), rgba(84, 68, 42, .2)), url("assets/ui/linen.webp?v=7"); background-size: auto, var(--grain);
+  background-image: linear-gradient(rgba(84, 68, 42, .2), rgba(84, 68, 42, .2)), var(--linen, none); background-size: auto, var(--grain);
   box-shadow: inset -1px -1px 0 rgba(70, 56, 34, .28), inset 0 1px 0 rgba(255, 252, 240, .4);
 }
 .is-open .backboard { opacity: 1; }
@@ -186,7 +186,7 @@ h1, h2, h3, p { margin: 0; }
   background:
     /* the hinge groove beside the wire */
     linear-gradient(90deg, rgba(0, 0, 0, .22), rgba(0, 0, 0, 0) 14px, rgba(0, 0, 0, 0) calc(var(--g) - var(--gu) * 8), rgba(0, 0, 0, .42) calc(var(--g) - var(--gu) * 2), rgba(0, 0, 0, .14) calc(var(--g) + var(--gu) * 2), rgba(255, 255, 255, .15) calc(var(--g) + var(--gu) * 5), rgba(255, 255, 255, 0) calc(var(--g) + var(--gu) * 11)),
-    url("assets/ui/cloth.webp") center / 100% 100%, #373d42;
+    var(--cloth, none) center / 100% 100%, #373d42;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -2px 3px rgba(0, 0, 0, .35), inset -1px 0 1px rgba(0, 0, 0, .25);
 }
 
@@ -399,7 +399,7 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- hard cover ---------- */
 /* the hinge is the wire, half a rem outside the board */
 .page--cover { transform-origin: calc(var(--u) * -.5) 50%; }
-.cover__inside { display: none; position: absolute; inset: -6px -10px -6px 0; z-index: 30; border-radius: 2px 3px 3px 2px; background: var(--lining), url("assets/ui/linen.webp?v=7") 0 0 / var(--grain), #cfcac0; box-shadow: 0 0 0 1px #8b867b; }
+.cover__inside { display: none; position: absolute; inset: -6px -10px -6px 0; z-index: 30; border-radius: 2px 3px 3px 2px; background: var(--lining), var(--linen, none) 0 0 / var(--grain), #cfcac0; box-shadow: 0 0 0 1px #8b867b; }
 .page--cover.flipped .cover__inside { display: block; }
 .book.hard .pages { overflow: visible; }
 .book.hard .flap-wrap { display: none; }
@@ -492,7 +492,7 @@ h1, h2, h3, p { margin: 0; }
 .screen { transform: translateZ(.5px); }
 .device__cam { transform: translateZ(.6px); }
 /* the desk's sun rays carrying on across the glass, at the same angles; it slides a little as you move */
-.glare { position: absolute; inset: var(--rim); z-index: 6; pointer-events: none; transform: translateZ(1px); border-radius: calc(var(--bezel) * 1.95 - var(--rim)); background: url("assets/ui/glass.webp?v=3") var(--gx) var(--gy) / 116% 116% no-repeat; }
+.glare { position: absolute; inset: var(--rim); z-index: 6; pointer-events: none; transform: translateZ(1px); border-radius: calc(var(--bezel) * 1.95 - var(--rim)); background: var(--glass, none) var(--gx) var(--gy) / 116% 116% no-repeat; }
 .device-wrap { padding: 10px 24px 34px; }
 
 /* ---------- option: the sketchbook closes and the iPad is set down on it ---------- */
@@ -626,7 +626,7 @@ body { -webkit-user-select: none; user-select: none; }
 .ipad-tall .desk-ipad__holder { width: min(100cqw, calc(100cqh / 1.4)); }
 .ipad-tall .device__cam { left: 50%; top: calc(var(--bezel) / 2 - 2.5px); margin: 0 0 0 -3px; }
 .ipad-tall .device::before { left: auto; right: -1.5px; top: 9%; width: 2px; height: 9%; border-radius: 0 1px 1px 0; background: linear-gradient(#a3a19b 46%, transparent 46% 54%, #a3a19b 54%); }
-.ipad-tall .glare { background-image: url("assets/ui/glass-tall.webp?v=3"); }
+.ipad-tall .glare { background-image: var(--glass-tall, none); }
 .ipad-tall .gallery__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.2rem; padding: 0 .4rem; }
 .ipad-tall .view__art { margin: 0 .5rem; }
 .ipad-tall .view__nav { top: auto; bottom: .55rem; margin: 0; }
@@ -731,9 +731,9 @@ body { -webkit-user-select: none; user-select: none; }
 .is-open:not(.hard) .gutter { opacity: 1; }
 
 @media (max-width: 760px) {
-  .cast { top: -5.125%; height: 118.79%; background-image: url("assets/ui/cast-book-tall.webp?v=8"); }
-  .cast--curl { background-image: url("assets/ui/cast-curl-tall.webp?v=8"); }
-  .opened-shadow { top: -5.125%; height: 114.52%; background-image: url("assets/ui/cast-cover-tall.webp?v=8"); }
+  .cast { top: -5.125%; height: 118.79%; background-image: var(--cast-book-tall, none); }
+  .cast--curl { background-image: var(--cast-curl-tall, none); }
+  .opened-shadow { top: -5.125%; height: 114.52%; background-image: var(--cast-cover-tall, none); }
 }
 
 /* the iPad on phones: its note sits across from the pencil, and on its side everything draws in */
@@ -828,12 +828,12 @@ body:has(.ipad-mode) { --pencil-cursor: url("data:image/svg+xml,%3Csvg xmlns='ht
 @media (max-height: 500px) and (min-width: 761px) { .desk { --edge: 17.5rem; } }
 
 /* ---------- stickers on the cover ---------- */
-.stickers { position: absolute; inset: 0; pointer-events: none; background: url("assets/ui/stickers.webp?v=2") 0 0 / 100% 100%; }
+.stickers { position: absolute; inset: 0; pointer-events: none; background: var(--stickers, none) 0 0 / 100% 100%; }
 .stickers__quote { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .page--cover { --g: 5.2%; --gu: .1%; } /* where the hinge groove runs, and its scale; the stickers were made to sink into it there */
 @media (max-width: 760px) {
   .page--cover { --g: 11.5%; --gu: .25%; }
-  .stickers { background-image: url("assets/ui/stickers-tall.webp?v=2"); }
+  .stickers { background-image: var(--stickers-tall, none); }
 }
 
 /* the swinging cover: its shadow on the page and the dimming of its inside only fade, never redraw */

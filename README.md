@@ -8,7 +8,7 @@ Drawings and software projects. Plain HTML, CSS and JavaScript, no build step, s
 
 Once a day GitHub runs `tools/update/update.js` (see `.github/workflows/update.yml`), which looks for new work and saves it to the site:
 
-- **Drawings:** any new pin on the Pinterest boards `portraits`, `sketches` (sketchbook) or `digital` (iPad). The pin's title becomes the drawing's title; without one it says "Untitled". Everything saved to those boards is shown, so keep other people's work on other boards.
+- **Drawings:** any new pin on the Pinterest boards `portraits`, `sketches` (sketchbook) or `digital` (iPad). A title typed on the pin becomes the drawing's title, and later changes to it follow too (this also goes for the drawings listed in `content.js`). Without one, the title in `content.js` or `auto.js` is used, which says "Untitled" for a new pin. Everything saved to those boards is shown, so keep other people's work on other boards.
 - **Projects:** a new public repository with a description and a website link. To add one without a website, give the repository the topic `portfolio`; to keep one out, give it the topic `no-portfolio`.
 - **Project pictures:** the first screenshot in each project's README, for all projects. Change it there and the site follows; without one, the project keeps the `image` set in `content.js`. It has to be a PNG, JPG or WebP under 3 MB, added to the README itself (dragged in on GitHub, or a file in the repository).
 - **Star counts** next to projects.

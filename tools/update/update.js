@@ -1,5 +1,6 @@
 // Brings the site up to date from Pinterest and GitHub:  node tools/update/update.js
 // - new pins on the boards in settings.json become drawings (the picture is copied into assets/art/)
+// - a drawing takes the title its pin has on Pinterest; without one it keeps the title written here
 // - new GitHub repositories become projects, if they have a description and a website, or the topic "portfolio"
 // - every project's picture follows the first screenshot in its README
 // - star counts are refreshed
@@ -13,6 +14,7 @@ const seen = new Set(JSON.parse(fs.readFileSync(SEEN, "utf8")));
 const readAuto = () => { const t = fs.readFileSync(AUTO, "utf8"); return JSON.parse(t.slice(t.indexOf(PREFIX) + PREFIX.length).trim().replace(/;$/, "")); };
 const auto = fs.existsSync(AUTO) ? readAuto() : { stars: {}, paper: [], ipad: [], projects: [] };
 auto.images ||= {};
+auto.titles ||= {};
 const problems = [];
 
 async function get(url, headers = {}) {
@@ -48,20 +50,50 @@ async function drawings(board, { section, note }) {
   for (const item of items) {
     const m = unescape(item).match(/https:\/\/i\.pinimg\.com\/[^/]+\/(\w\w\/\w\w\/\w\w\/(\w+)\.jpg)/), when = new Date(tag(item, "pubDate"));
     if (!m) continue;
-    const [, file, id] = m, title = tag(item, "title");
-    const mine = auto[section].find((d) => d.id === id);
-    if (mine && title && mine.title === "Untitled") mine.title = title; // named on Pinterest later
+    const [, file, id] = m;
     if (seen.has(id)) continue;
     try {
       const jpg = async (size) => Buffer.from(await (await get(`https://i.pinimg.com/${size}/${file}`)).arrayBuffer());
       const full = await jpg("originals").then((b) => (jpegSize(b), b.length < 1.5e6 ? b : jpg("736x"))).catch(() => jpg("736x"));
       const thumb = await jpg("474x"), [w, h] = jpegSize(full), name = `pin-${id.slice(0, 10)}.jpg`;
       fs.writeFileSync(at("assets/art", name), full); fs.writeFileSync(at("assets/art/thumbs", name), thumb);
-      auto[section].push({ id, title: title || "Untitled", note, ratio: +(w / h).toFixed(3), added: (isNaN(when) ? new Date() : when).toISOString().slice(0, 10), src: `assets/art/${name}`, thumb: `assets/art/thumbs/${name}` });
-      seen.add(id); console.log(`new drawing from ${board}: ${title || id}`);
+      auto[section].push({ id, title: "Untitled", note, ratio: +(w / h).toFixed(3), added: (isNaN(when) ? new Date() : when).toISOString().slice(0, 10), src: `assets/art/${name}`, thumb: `assets/art/thumbs/${name}` });
+      seen.add(id); console.log(`new drawing from ${board}: ${id}`);
     } catch (e) { problems.push(`${board} ${id}: ${e.message}`); }
   }
   auto[section].sort((a, b) => b.added.localeCompare(a.added));
+}
+
+// The titles typed on Pinterest. The feed leaves them out, so each pin's own page is read. (The page's <title>
+// is no use: where there is no title, Pinterest makes up a headline there.) pins.json says which pin is which of
+// the drawings in content.js.
+async function titles() {
+  const known = JSON.parse(fs.readFileSync(path.join(__dirname, "pins.json"), "utf8"));
+  const file = Object.fromEntries(Object.entries(known).map(([id, name]) => [id, `assets/art/${name}.jpg`]));
+  for (const d of [...auto.paper, ...auto.ipad]) file[d.id] = d.src;
+  const todo = [];
+  for (const board of Object.keys(S.boards)) {
+    const list = (await (await get(`https://widgets.pinterest.com/v3/pidgets/boards/${S.pinterest}/${board}/pins/`)).json()).data.pins;
+    for (const p of list) {
+      const id = (Object.values(p.images || {})[0]?.url.match(/(\w+)\.jpg/) || [])[1];
+      if (file[id]) todo.push([p.id, file[id]]);
+    }
+  }
+  let missed = 0;
+  const next = async () => {
+    for (let one; (one = todo.shift());) {
+      try {
+        const page = await (await get(`https://www.pinterest.com/pin/${one[0]}/`)).text(), m = page.match(/"gridTitle":\s*("(?:[^"\\]|\\.)*")/);
+        if (!m) { missed++; continue; } // the page looks different: keep what we had
+        const title = JSON.parse(m[1]).trim();
+        if (title && auto.titles[one[1]] !== title) console.log(`title: ${title}`);
+        if (title) auto.titles[one[1]] = title; else delete auto.titles[one[1]];
+      } catch { missed++; }
+    }
+  };
+  await Promise.all([next(), next(), next()]);
+  auto.titles = Object.fromEntries(Object.entries(auto.titles).sort(([a], [b]) => a.localeCompare(b)));
+  if (missed) problems.push(`${missed} titles could not be read from Pinterest; they stay as they were`);
 }
 
 async function projects() {
@@ -122,9 +154,10 @@ async function firstPicture(repo, api) {
 
 (async () => {
   for (const [board, how] of Object.entries(S.boards)) await drawings(board, how).catch((e) => problems.push(e.message));
+  await titles().catch((e) => problems.push(e.message));
   await projects().catch((e) => problems.push(e.message));
   await pictures().catch((e) => problems.push(e.message));
-  const text = `// Written by tools/update/update.js. You can edit titles and notes here, or delete a drawing; it won't come back.\n${PREFIX}${JSON.stringify(auto, null, 2)};\n`;
+  const text = `// Written by tools/update/update.js. A title typed on Pinterest wins over the one here.\n// You can edit notes and titles in the lists, or delete a drawing; it won't come back.\n${PREFIX}${JSON.stringify(auto, null, 2)};\n`;
   fs.writeFileSync(AUTO, text); fs.writeFileSync(SEEN, JSON.stringify([...seen], null, 1) + "\n");
   console.log(`${auto.paper.length + auto.ipad.length} drawings and ${auto.projects.length} projects added automatically so far`);
   problems.forEach((p) => console.log(`::warning::${p}`));

@@ -2,6 +2,7 @@
   // what's written by hand (content.js), with whatever has arrived by itself (auto.js) in front
   const D = window.PORTFOLIO, A = { stars: {}, images: {}, paper: [], ipad: [], projects: [], ...window.PORTFOLIO_AUTO };
   for (const k of ["paper", "ipad", "projects"]) D[k] = [...A[k], ...D[k]];
+  for (const d of [...D.paper, ...D.ipad]) d.title = (A.titles && A.titles[d.src]) || d.title; // a title typed on Pinterest wins
   for (const p of D.projects) for (const l of p.links) p.image = A.images[l.href.split("/").slice(-2).join("/")] || p.image; // the README's screenshot wins
   const $ = (s, el = document) => el.querySelector(s);
   const h = (tag, attrs = {}, ...kids) => {
@@ -49,8 +50,82 @@
     return svg;
   }
   const picture = (d, thumb) => d.src
-    ? h("img", { "data-thumb": !thumb && d.thumb, src: (thumb && d.thumb) || d.src, alt: thumb ? "" : `${d.title}, ${d.note}`, loading: thumb ? "eager" : "lazy", fetchpriority: thumb ? "low" : null, decoding: "async", draggable: "false" })
+    ? h("img", { "data-thumb": !thumb && d.thumb, "data-full": !thumb && d.src, src: thumb ? d.thumb || d.src : d.thumb, alt: thumb ? "" : `${d.title}, ${d.note}`, fetchpriority: thumb ? "low" : null, decoding: "async", draggable: "false" })
     : sketch(d.ratio || 0.75);
+
+  // No two pictures are taped down alike: each strip sits, tilts and is torn off a little differently.
+  // The differences come from the picture's own address, so a picture looks the same on every visit.
+  function tape(key, k, cls = "tape") {
+    let n = 2166136261;
+    for (const ch of `${key}#${k}`) n = Math.imul(n ^ ch.charCodeAt(0), 16777619);
+    const vary = (by) => { n = Math.imul(n ^ (n >>> 15), 2246822519); n ^= n >>> 13; return ((n >>> 0) / 2147483648 - 1) * by; };
+    vary(1);
+    const middle = cls !== "tape"; // one strip at the top edge can slide along it; the corner ones must keep hold of their corner
+    return h("span", { class: cls, style: `translate:${vary(middle ? 55 : 8).toFixed(1)}% ${vary(middle ? 12 : 16).toFixed(1)}%;rotate:${vary(middle ? 5 : 11).toFixed(1)}deg;scale:${(1 + vary(0.1)).toFixed(3)} 1` });
+  }
+
+  /* ======================================================
+     Fetching the big pictures
+     On some connections a large file stops halfway and never finishes. So anything big is fetched in small
+     pieces, and a piece that stalls is asked for again. Until then a drawing shows its small version.
+     ====================================================== */
+  const fetched = new Map(); // address -> promise of the finished picture
+  async function inPieces(url) {
+    if (location.protocol === "file:") return url;
+    const size = 48 * 1024, parts = [];
+    let have = 0, total = Infinity, type = "";
+    while (have < total) {
+      for (let tries = 1; ; tries++) {
+        const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 2500 * tries);
+        try {
+          const res = await fetch(url, { headers: { Range: `bytes=${have}-${have + size - 1}` }, signal: stop.signal });
+          if (!res.ok) throw new Error(`${url}: ${res.status}`);
+          const whole = res.status !== 206; // this server only sends whole files
+          if (whole) { clearTimeout(timer); parts.length = have = 0; }
+          const part = await res.arrayBuffer();
+          if (!part.byteLength) throw new Error(`${url}: empty`);
+          total = whole ? part.byteLength : +res.headers.get("Content-Range").split("/")[1];
+          type = res.headers.get("Content-Type"); parts.push(part); have += part.byteLength;
+          break;
+        } catch (e) { if (tries === 5) throw e; } finally { clearTimeout(timer); }
+      }
+    }
+    return URL.createObjectURL(new Blob(parts, { type }));
+  }
+  const fetchBig = (url) => {
+    if (!fetched.has(url)) fetched.set(url, inPieces(url).catch((e) => { fetched.delete(url); throw e; })); // a failed one is tried afresh next time
+    return fetched.get(url);
+  };
+  // swap the small versions in `root` for the full pictures, one after the other
+  async function sharpen(root) {
+    for (const img of root.matches("img") ? [root] : root.querySelectorAll("img[data-full]")) {
+      const url = img.dataset.full;
+      if (!url) continue;
+      try {
+        const src = await fetchBig(url), ready = new Image();
+        ready.src = src; await ready.decode();
+        img.src = src; delete img.dataset.full;
+      } catch { if (!img.getAttribute("src")) img.src = url; }
+    }
+  }
+  // the book's own materials; styles.css uses each as var(--name)
+  const wideOrTall = matchMedia("(max-width: 760px)");
+  async function materials() {
+    const t = wideOrTall.matches ? "-tall" : "";
+    const list = { cloth: "cloth.webp", [`stickers${t}`]: `stickers${t}.webp?v=2`, linen: "linen.webp?v=7", [`cast-book${t}`]: `cast-book${t}.webp?v=8`,
+      [`cast-cover${t}`]: `cast-cover${t}.webp?v=8`, [`cast-curl${t}`]: `cast-curl${t}.webp?v=8`, glass: "glass.webp?v=3", "glass-tall": "glass-tall.webp?v=3" };
+    const left = Object.entries(list), style = document.documentElement.style;
+    const next = async () => {
+      for (let one; (one = left.shift());) {
+        const url = `assets/ui/${one[1]}`;
+        const src = await fetchBig(url).catch(() => url);
+        style.setProperty(`--${one[0]}`, `url("${new URL(src, location.href)}")`);
+      }
+    };
+    await Promise.all([next(), next(), next()]);
+  }
+  wideOrTall.addEventListener("change", materials);
+  materials();
 
   /* ======================================================
      Build the pages
@@ -103,7 +178,7 @@
 
     list.forEach((d, i) => {
       const frame = h("div", { class: `frame frame--${kind}` },
-        kind === "paper" && [h("span", { class: "tape" }), h("span", { class: "tape" })],
+        kind === "paper" && [tape(d.src || d.title, 1), tape(d.src || d.title, 2)],
         picture(d));
       let playing = false;
       const play = d.video && h("button", { type: "button", class: "btn", text: "Play timelapse", onclick: () => {
@@ -111,6 +186,7 @@
         frame.querySelector("img, svg, video").replaceWith(playing
           ? h("video", { src: d.video, controls: true, playsinline: true, autoplay: true, muted: true, "aria-label": `Timelapse of ${d.title}` })
           : picture(d));
+        sharpen(frame);
         play.textContent = playing ? "Show finished piece" : "Play timelapse";
       } });
       add(`${section}/${i + 1}`, section, d.title, h("section", { class: `page--art${(d.ratio || 0.75) > 1 ? " page--wide" : ""}`, style: `--r:${d.ratio || 0.75}` },
@@ -240,7 +316,7 @@
     }
     function piece(i) {
       const img = picture(list[i]);
-      img.removeAttribute && img.removeAttribute("loading");
+      if (img.dataset.full) sharpen(img);
       const fitLayer = () => { // the picture's true shape, once known (never after something is drawn)
         const c = layer(i), n = img.naturalWidth && img.naturalHeight / img.naturalWidth;
         if (n && !marks.has(c) && Math.abs(c.height / c.width - n) > 0.001) c.height = Math.round(c.width * n);
@@ -422,8 +498,8 @@
         return h("li", { class: "project" },
           h("span", { class: "project__year", text: p.year }),
           h("h3", { text: p.title }),
-          p.image && h("a", { class: "snap", href: live.href, tabindex: "-1", "aria-hidden": "true" }, h("span", { class: "snap__tape" }),
-            h("img", { src: p.image, alt: "", loading: "lazy", decoding: "async", draggable: "false" })),
+          p.image && h("a", { class: "snap", href: live.href, tabindex: "-1", "aria-hidden": "true" }, tape(p.title, 1, "snap__tape"),
+            h("img", { "data-full": p.image, alt: "", decoding: "async", draggable: "false" })),
           h("div", { class: "project__text" },
             h("p", { text: p.summary }),
             h("div", { class: "project__meta" },
@@ -443,7 +519,7 @@
           D.about.map((t) => h("p", { text: t })),
           h("a", { class: "about__mail", href: `mailto:${D.email}`, text: D.email }),
           h("ul", { class: "about__links" }, D.links.map((l) => h("li", {}, h("a", { href: l.href, text: l.label }))))),
-        D.photo && h("div", { class: "snap about__photo" }, h("span", { class: "snap__tape" }), h("img", { src: D.photo, alt: `${D.name}, smiling, in glasses`, width: 800, height: 800, draggable: "false" })),
+        D.photo && h("div", { class: "snap about__photo" }, tape(D.photo, 1, "snap__tape"), h("img", { "data-full": D.photo, alt: `${D.name}, smiling, in glasses`, width: 800, height: 800, draggable: "false" })),
         h("dl", {},
           h("div", {}, h("dt", { text: "Lately" }),
             newest && h("dd", {}, "Drawing: ", h("a", { href: `#/${newest.to}`, text: newest.d.title === "Untitled" ? "a new piece" : newest.d.title }), `, ${month(newest.d.added)}`),
@@ -578,7 +654,7 @@
     el.style.display = shown;
     // the print, its border and its tape, all pressed faintly through the paper
     return h("div", { class: "ghost frame--paper", style: box },
-      h("span", { class: "tape" }), h("span", { class: "tape" }),
+      [...frame.querySelectorAll(".tape")].map((t) => t.cloneNode()),
       h("img", { src: img.dataset.thumb || img.getAttribute("src"), alt: "", draggable: "false" }));
   }
   // the pile with page `top` uppermost, on the left and on the inside of the cover that carries it
@@ -774,7 +850,7 @@
     if (!(p.id === "cover" && coverWritten)) p.el.querySelectorAll(".write").forEach((w) => { w.classList.remove("writing"); void w.offsetWidth; w.classList.add("writing"); });
     coverWritten = true;
     // have the neighbouring drawings ready before their page is turned
-    [i - 1, i + 1].forEach((n) => pages[n] && pages[n].el.querySelectorAll('img[loading="lazy"]').forEach((m) => { m.loading = "eager"; }));
+    (async () => { for (const n of [i, i + 1, i - 1]) if (pages[n]) await sharpen(pages[n].el); })();
     sizeInk(p.el);
     updateErase();
   }
