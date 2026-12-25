@@ -839,3 +839,14 @@ body:has(.ipad-mode) { --pencil-cursor: url("data:image/svg+xml,%3Csvg xmlns='ht
 /* the swinging cover: its shadow on the page and the dimming of its inside only fade, never redraw */
 .fold-shadow.is-hard { background: linear-gradient(90deg, rgb(34, 33, 31), rgba(34, 33, 31, 0)); transform-origin: 0 0; will-change: transform, opacity; }
 .cover__dusk { position: absolute; inset: 0; background: #000; opacity: 0; border-radius: inherit; will-change: opacity; }
+
+/* ---------- phones: the kneaded eraser and the sharpener on the desk above the book ---------- */
+.loose { display: none; }
+@media (max-width: 760px) and (max-aspect-ratio: 60/100) {
+  .loose { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .loose img { position: absolute; height: auto; transform: translate(-50%, -50%); transition: opacity 400ms; filter: drop-shadow(1px 1.5px 1px rgba(52, 40, 25, .5)) drop-shadow(4px 5px 4px rgba(52, 40, 25, .3)); }
+  .loose__kneaded { width: 3.1rem; left: 4.4rem; top: max(2.5rem, var(--by) - 3.3rem); }
+  .loose__sharpener { width: 2.75rem; left: 7.9rem; top: max(2.05rem, var(--by) - 5.4rem); }
+  /* the name lies here on the cover, and "turn me" with the iPad */
+  .at-cover .loose img, .ipad-mode .loose img { opacity: 0; }
+}

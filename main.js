@@ -49,8 +49,17 @@
       <line x1="${cx}" y1="${cy - r * 1.15}" x2="${cx}" y2="${cy + r * 1.6}"/><line x1="${cx - r * 1.1}" y1="${cy}" x2="${cx + r * 1.1}" y2="${cy}"/></g>`;
     return svg;
   }
+  // Online, pictures come from jsDelivr, which serves the files of this repository: Vercel's connection stalls on some
+  // networks when much is sent at once. Whatever is not there (yet) comes from the site itself.
+  // (jsDelivr can take 12 hours to notice that a file was replaced. A new file name shows at once.)
+  const STORE = /^(localhost|127\.|\[|$)/.test(location.hostname) && !/[?&]store\b/.test(location.search) ? "" : "https://cdn.jsdelivr.net/gh/ArmaanSeth/Portfolio@main/";
+  const stored = (url) => url && STORE + url;
+  if (STORE) document.addEventListener("error", (e) => { // not in the store: use the site's own
+    const src = e.target.getAttribute && e.target.getAttribute("src");
+    if (src && src.startsWith(STORE)) e.target.src = src.slice(STORE.length);
+  }, true);
   const picture = (d, thumb) => d.src
-    ? h("img", { "data-thumb": !thumb && d.thumb, "data-full": !thumb && d.src, src: thumb ? d.thumb || d.src : d.thumb, alt: thumb ? "" : `${d.title}, ${d.note}`, fetchpriority: thumb ? "low" : null, decoding: "async", draggable: "false" })
+    ? h("img", { "data-thumb": !thumb && d.thumb, "data-full": !thumb && d.src, src: stored(thumb ? d.thumb || d.src : d.thumb), alt: thumb ? "" : `${d.title}, ${d.note}`, fetchpriority: thumb ? "low" : null, decoding: "async", draggable: "false" })
     : sketch(d.ratio || 0.75);
 
   // No two pictures are taped down alike: each strip sits, tilts and is torn off a little differently.
@@ -66,8 +75,8 @@
 
   /* ======================================================
      Fetching the big pictures
-     On some connections a large file stops halfway and never finishes. So anything big is fetched in small
-     pieces, and a piece that stalls is asked for again. Until then a drawing shows its small version.
+     From the store, or else from the site itself in small pieces, where a piece that stalls is asked for again.
+     Until a drawing has arrived it shows its small version.
      ====================================================== */
   const fetched = new Map(); // address -> promise of the finished picture
   async function inPieces(url) {
@@ -92,21 +101,29 @@
     }
     return URL.createObjectURL(new Blob(parts, { type }));
   }
+  async function fromStore(url) {
+    const res = await fetch(STORE + url, { signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`${url}: ${res.status}`);
+    return URL.createObjectURL(await res.blob());
+  }
   const fetchBig = (url) => {
-    if (!fetched.has(url)) fetched.set(url, inPieces(url).catch((e) => { fetched.delete(url); throw e; })); // a failed one is tried afresh next time
+    if (!fetched.has(url)) fetched.set(url, (STORE ? fromStore(url).catch(() => inPieces(url)) : inPieces(url)).catch((e) => { fetched.delete(url); throw e; })); // a failed one is tried afresh next time
     return fetched.get(url);
   };
-  // swap the small versions in `root` for the full pictures, one after the other
+  // swap the small versions in `root` for the full pictures, a few at a time
   async function sharpen(root) {
-    for (const img of root.matches("img") ? [root] : root.querySelectorAll("img[data-full]")) {
+    const list = root.matches("img") ? [root] : [...root.querySelectorAll("img[data-full]")];
+    const next = async () => { for (let img; (img = list.shift());) await one(img); };
+    const one = async (img) => {
       const url = img.dataset.full;
-      if (!url) continue;
+      if (!url) return;
       try {
         const src = await fetchBig(url), ready = new Image();
         ready.src = src; await ready.decode();
         img.src = src; delete img.dataset.full;
       } catch { if (!img.getAttribute("src")) img.src = url; }
-    }
+    };
+    await Promise.all([next(), next(), next()]);
   }
   // the book's own materials; styles.css uses each as var(--name)
   const wideOrTall = matchMedia("(max-width: 760px)");
@@ -140,6 +157,10 @@
     stage.insertBefore(el, $(".dog"));
   };
   // The name hovers in the air beside the closed book, so its shadow is a thing of its own, lying on the desk below.
+  // phones have desk to spare above the book: a kneaded eraser and a sharpener lie there
+  $(".desk").prepend(h("div", { class: "loose", "aria-hidden": "true" }, ["kneaded", "sharpener"].map((n) =>
+    h("img", { class: `loose__${n}`, src: `assets/ui/${n}.webp`, alt: "", draggable: "false" }))));
+
   const desk = $(".desk"), hoverText = (hidden) => [
     h(hidden ? "div" : "h1", { class: "hand hover__name" }, D.name.split(" ").map((w) => h("span", { text: `${w} ` }))),
     h("p", { class: "hover__line" }, D.tagline.split(/(?<=\.) /).map((t) => h("span", { text: `${t} ` })))];
@@ -655,7 +676,7 @@
     // the print, its border and its tape, all pressed faintly through the paper
     return h("div", { class: "ghost frame--paper", style: box },
       [...frame.querySelectorAll(".tape")].map((t) => t.cloneNode()),
-      h("img", { src: img.dataset.thumb || img.getAttribute("src"), alt: "", draggable: "false" }));
+      h("img", { src: stored(img.dataset.thumb) || img.getAttribute("src"), alt: "", draggable: "false" }));
   }
   // the pile with page `top` uppermost, on the left and on the inside of the cover that carries it
   function layPile(top) {
