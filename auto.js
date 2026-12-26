@@ -13,6 +13,15 @@ window.PORTFOLIO_AUTO = {
       "added": "2026-12-23",
       "src": "assets/art/pin-d9cbe8e0a8.jpg",
       "thumb": "assets/art/thumbs/pin-d9cbe8e0a8.jpg"
+    },
+    {
+      "id": "4e2672ca8142a93212959d2d438dae24",
+      "title": "Untitled",
+      "note": "graphite",
+      "ratio": 0.75,
+      "added": "2026-08-27",
+      "src": "assets/art/pin-4e2672ca81.jpg",
+      "thumb": "assets/art/thumbs/pin-4e2672ca81.jpg"
     }
   ],
   "ipad": [
