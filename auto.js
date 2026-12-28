@@ -26,6 +26,15 @@ window.PORTFOLIO_AUTO = {
   ],
   "ipad": [
     {
+      "id": "9c8d82e97b4fc314c3992beb37b2b414",
+      "title": "Untitled",
+      "note": "Procreate",
+      "ratio": 0.805,
+      "added": "2026-12-27",
+      "src": "assets/art/pin-9c8d82e97b.jpg",
+      "thumb": "assets/art/thumbs/pin-9c8d82e97b.jpg"
+    },
+    {
       "id": "33a93533d00847d15cb7bbb451dbb3a4",
       "title": "Winking kitten",
       "note": "Procreate",
