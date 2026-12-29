@@ -22,6 +22,15 @@ window.PORTFOLIO_AUTO = {
       "added": "2026-08-27",
       "src": "assets/art/pin-4e2672ca81.jpg",
       "thumb": "assets/art/thumbs/pin-4e2672ca81.jpg"
+    },
+    {
+      "id": "fdc4f8ddd56eaf54ec79096c2b474495",
+      "title": "Untitled",
+      "note": "graphite",
+      "ratio": 0.868,
+      "added": "2026-08-27",
+      "src": "assets/art/pin-fdc4f8ddd5.jpg",
+      "thumb": "assets/art/thumbs/pin-fdc4f8ddd5.jpg"
     }
   ],
   "ipad": [
@@ -62,6 +71,7 @@ window.PORTFOLIO_AUTO = {
     "assets/art/digital-04.jpg": "Jack Nicholson",
     "assets/art/digital-05.jpg": "Anthony Hopkins",
     "assets/art/pin-33a93533d0.jpg": "Mau billi",
+    "assets/art/pin-fdc4f8ddd5.jpg": "Elizabeth Lail",
     "assets/art/portrait-06.jpg": "Steve Holland doc savage",
     "assets/art/portrait-07.jpg": "Joaquin Phoenix Gladiator",
     "assets/art/portrait-09.jpg": "Michael Caine",
