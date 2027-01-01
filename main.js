@@ -2,7 +2,9 @@
   // what's written by hand (content.js), with whatever has arrived by itself (auto.js) in front
   const D = window.PORTFOLIO, A = { stars: {}, images: {}, paper: [], ipad: [], projects: [], ...window.PORTFOLIO_AUTO };
   for (const k of ["paper", "ipad", "projects"]) D[k] = [...A[k], ...D[k]];
+  for (const k of ["paper", "ipad"]) D[k] = D[k].filter((d) => !(A.gone || []).includes(d.src)); // its pin was deleted
   for (const d of [...D.paper, ...D.ipad]) d.title = (A.titles && A.titles[d.src]) || d.title; // a title typed on Pinterest wins
+  for (const d of [...D.paper, ...D.ipad]) { const s = (A.swaps || {})[d.src]; if (s) Object.assign(d, { src: s.src, thumb: s.thumb, ratio: s.ratio }); } // its pin got another picture
   for (const p of D.projects) for (const l of p.links) p.image = A.images[l.href.split("/").slice(-2).join("/")] || p.image; // the README's screenshot wins
   const $ = (s, el = document) => el.querySelector(s);
   const h = (tag, attrs = {}, ...kids) => {
@@ -326,7 +328,7 @@
     const curve = "cubic-bezier(.2, .8, .2, 1)";
     // Every piece carries a clear layer the Apple Pencil draws on. It has the picture's own shape and
     // size, so the drawing stays with the picture as it zooms, moves and turns.
-    const layers = [], tones = [];
+    const layers = [], tones = [], inks = [];
     function layer(i) {
       if (!layers[i]) {
         const ratio = list[i].ratio || 0.75, long = 2000;
@@ -345,7 +347,7 @@
       img.addEventListener("load", fitLayer); fitLayer();
       return h("div", { class: "piece" }, img, layer(i));
     }
-    // light over dark places and dark over light ones, judged where the line starts
+    // light over a dark place, dark over a light one
     function inkAt(i, u, v) {
       try {
         if (!tones[i]) {
@@ -361,7 +363,9 @@
       // the picture sits inside its box at its own shape: find where, at the current zoom
       const place = () => { const b = c.getBoundingClientRect(), wide = Math.min(b.width, (b.height * c.width) / c.height); return { w: wide, x: b.left + (b.width - wide) / 2, y: b.top + (b.height - (wide * c.height) / c.width) / 2 }; };
       const p = place(), k = c.width / p.w;
-      return startStroke(c, e, { k, colour: inkAt(at, (e.clientX - p.x) / p.w, ((e.clientY - p.y) * k) / c.height), pos: (ev) => [ev.clientX - p.x, ev.clientY - p.y, ev.pressure || 0.5] });
+      // judged where the first line starts; the rest of the drawing keeps that colour until it is wiped clean
+      if (!marks.has(c)) inks[at] = inkAt(at, (e.clientX - p.x) / p.w, ((e.clientY - p.y) * k) / c.height);
+      return startStroke(c, e, { k, colour: inks[at], pos: (ev) => [ev.clientX - p.x, ev.clientY - p.y, ev.pressure || 0.5] });
     }
     function show(i, dir = 0) {
       at = i;

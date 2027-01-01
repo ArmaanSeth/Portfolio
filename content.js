@@ -10,6 +10,7 @@
   - note:  the handwritten line under the drawing. Keep it short.
   - year:  optional; shown after the note.
   Each piece gets its own page in the sketchbook, in the order listed here.
+  Drawings that are also on Pinterest are listed in tools/update/pins.json; they leave the site when their pin is deleted.
   Small thumbnails for the contents pages live in assets/art/thumbs/ with the same file name.
 */
 function art(file, title, note, ratio = 0.75, video) {
@@ -55,10 +56,23 @@ window.PORTFOLIO = {
     art("portrait-17", "Girl with a bun", "graphite"),
     art("portrait-23", "Hair pinned up", "graphite"),
     art("portrait-24", "Half smile", "graphite"),
+    art("portrait-26", "Man in black", "graphite"),
+    art("portrait-27", "Sidelong look", "graphite"),
+    art("portrait-28", "Man in a suit", "graphite"),
+    art("portrait-29", "Girl with a braid", "graphite"),
+    art("portrait-30", "Man in a loose tie", "graphite"),
+    art("portrait-31", "Smile, leather jacket", "graphite"),
+    art("portrait-32", "Long dark hair", "graphite"),
+    art("portrait-33", "Old man in a woollen hat", "graphite"),
+    art("portrait-34", "Smoking", "graphite"),
+    art("portrait-35", "Two studies", "graphite", 1.333),
     art("portrait-03", "Profile, hair tied back", "graphite"),
     art("portrait-19", "Smiling man", "charcoal", 1.333),
     art("portrait-07", "Young soldier", "pen and graphite", 1.3),
     art("portrait-04", "Line study", "pencil line drawing", 1.333),
+    art("portrait-36", "Boy in round glasses", "pencil line drawing"),
+    art("portrait-37", "Girl with headphones", "pencil line drawing"),
+    art("portrait-38", "Head back, round glasses", "pencil line drawing"),
     art("sketch-01", "Sleeping kitten", "graphite"),
     art("sketch-02", "Sparrow taking off", "graphite"),
     art("sketch-03", "Puppy", "graphite"),
