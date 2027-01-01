@@ -23,7 +23,7 @@
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const book = $(".book"), stage = $(".pages"), tabsNav = $(".tabs");
   const corner = $(".corner"), backBtn = $(".back");
-  const flap = $(".flap"), shade = $(".fold-shadow");
+  const flap = $(".flap"), shade = $(".fold-shadow"), bendFront = $(".bend-front"), bendShade = $(".bend-shade"), bendGround = $(".bend-ground"), bendSheet = $(".bend-sheet");
   document.title = `${D.name}'s sketchbook`;
 
   /* ======================================================
@@ -592,18 +592,71 @@
     return [x, y];
   }
 
+  const Lf0 = (n, W, H) => (W / 2) * n[0] + (H / 2) * n[1]; // the page's middle, along n
+
   // Work out a fold for a corner lifted to P: what is left of the page (its edges run
   // straight to the crease, just eased where they meet it), the back of the paper lying on it, and the shading for both.
   const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const PAD = 40; // as in styles.css
-  function fold(P, W, H) {
+  const PAD = 40, ROOM = 240; // as in styles.css
+  // how far the page is off the book: a little as soon as it is touched, not at all once it comes down on the left
+  const held = (P, W, H) => { const l = Math.hypot(W - P[0], H - P[1]), from = DOG * 1.72; return (0.2 + 0.8 * smooth(l, from, from + W * 0.24)) * (1 - smooth(l / W, 1.3, 1.93)); };
+  // The resting curl grows into the lifted page over the first stretch of a pull: 0 is the curl, 1 the page in hand.
+  const grown = (P, W, H, b) => {
+    const dx = W - P[0], dy = H - P[1], len = Math.hypot(dx, dy) || 1, n = [dx / len, dy / len], k = b ? W * n[0] + H * n[1] - b.len + b.crest : 0;
+    if (!b || n[0] < 0.02 || n[1] < 0.02) return 1;
+    const room = Math.min((k - W * n[0]) / n[1] / H, (k - H * n[1]) / n[0] / W); // the curl is only for a fold that cuts off the corner itself
+    return 1 - (1 - smooth(len / (DOG * Math.SQRT2), 1.01, 2.5)) * smooth(room, 0.03, 0.3);
+  };
+  // Seen from above: a point `z` off the book. As [x, y, w], to be divided by w.
+  const above = (W, H) => { const eye = Math.max(W, H) * 2.7; return (x, y, z) => { const up = z / eye; return [x - (W / 2) * up, y - (H / 2) * up, 1 - up]; }; };
+  const flatten = (q) => [q[0] / q[2], q[1] / q[2]];
+  // A held page is one curve from the wire to the corner, bending more and more towards your fingers. The paper is
+  // `long` from where it leaves the book to its corner, has turned by `turn` there, and the corner comes to lie `len` in.
+  function bow(len, long, turn) {
+    const N = 64, X = [], U = new Array(N + 1), Z = new Array(N + 1);
+    for (let i = 0; i <= N; i++) X.push((i / N) ** 1.6);
+    const draw = (p) => { U[0] = Z[0] = 0; for (let i = 1; i <= N; i++) { const d = X[i] - X[i - 1], a = turn * Math.pow(X[i] - d / 2, p); U[i] = U[i - 1] + Math.cos(a) * d; Z[i] = Z[i - 1] + Math.sin(a) * d; } return 1 - U[N]; };
+    let lo = Math.log(0.004), hi = Math.log(40);
+    for (let i = 0; i < 17; i++) { const q = (lo + hi) / 2; if (draw(Math.exp(q)) * long > len) lo = q; else hi = q; }
+    const p = Math.exp((lo + hi) / 2); draw(p);
+    const look = (A, s) => { const x = s / long, q = Math.min(N - 1e-6, N * Math.pow(x, 1 / 1.6)), i = Math.floor(q), t = (x - X[i]) / (X[i + 1] - X[i]); return (A[i] + (A[i + 1] - A[i]) * t) * long; };
+    const across = (s) => s <= 0 ? s : s >= long ? U[N] * long + Math.cos(turn) * (s - long) : look(U, s), high = (s) => s <= 0 ? 0 : s >= long ? Z[N] * long + Math.sin(turn) * (s - long) : look(Z, s);
+    const when = (a) => long * Math.pow(a / turn, 1 / p); // how far along it has turned by `a`
+    return { len: long, crest: when(Math.PI / 2), out: across(when(Math.PI / 2)), across, high, when };
+  }
+  function bowFor(P, W, H) {
+    const want = held(P, W, H); if (want <= 0.004) return null;
+    const dx = W - P[0], dy = H - P[1], len = Math.hypot(dx, dy), n = [dx / len, dy / len], full = W * n[0] + H * n[1] - Math.max(0, H * n[1]);
+    for (let lift = want; lift > 0.004; lift *= 0.85) { // as high as the paper is long enough for
+      const long = len / 2 + Math.max(0, full - len / 2) * lift, turn = Math.PI - 0.62 * lift;
+      if (long * (1 - Math.cos(turn)) > len * 1.004) { const b = bow(len, long, turn); b.lift = lift; return b; }
+    }
+    return null;
+  }
+  // Where the corner has to be on the sheet for it to be seen at P.
+  function seat(P, W, H) {
+    const see = above(W, H), reach = W * (1 - 0.1 * held(P, W, H)), dg = Math.hypot(W, H);
+    let q = P, b = null, grow = 1;
+    for (let i = 0; i < 9; i++) {
+      b = bowFor(q, W, H); grow = grown(q, W, H, b); if (i === 8 || !b) break;
+      if (grow < 0.001) { b = null; q = P; break; }
+      const s = flatten(see(q[0], q[1], b.high(b.len) * grow));
+      if (Math.hypot(P[0] - s[0], P[1] - s[1]) < 0.3) break; // near enough
+      q = [q[0] + (P[0] - s[0]) * 0.8, q[1] + (P[1] - s[1]) * 0.8];
+      const d = Math.hypot(q[0], q[1] - H); if (d > reach) q = [q[0] * reach / d, H + (q[1] - H) * reach / d]; // held up off the book, it reaches less far across
+      const e = Math.hypot(q[0], q[1]); if (e > dg) q = [q[0] * dg / e, q[1] * dg / e];
+    }
+    return { at: q, bow: b, grow };
+  }
+
+  function fold(P, W, H, roomy) { // roomy: { bow, grow } from seat(), for the page in hand
     const dx = W - P[0], dy = H - P[1], len = Math.hypot(dx, dy);
     if (len < 0.5) return null;
     const n = [dx / len, dy / len], M = [(W + P[0]) / 2, (H + P[1]) / 2], k = M[0] * n[0] + M[1] * n[1];
     const rect = [[0, 0], [W, 0], [W, H], [0, H]];
     const mirror = (p) => { const d = 2 * (k - p[0] * n[0] - p[1] * n[1]); return [p[0] + d * n[0], p[1] + d * n[1]]; };
     // at rest the corner is a soft curl, the page's edges rolling round into it; pulled, they run straight to the crease
-    const curl = 1 - smooth(len / (DOG * Math.SQRT2), 1.05, 2.2);
+    const curl = roomy ? 1 - roomy.grow : 1 - smooth(len / (DOG * Math.SQRT2), 1.1, 1.7), full = roomy ? 1 : curl;
     const soften = (poly, hit, reach) => {
       const out = [];
       poly.forEach((v, i) => {
@@ -617,18 +670,60 @@
       return out;
     };
     const onCrease = (v) => Math.abs((v[0] - M[0]) * n[0] + (v[1] - M[1]) * n[1]) < 0.01;
-    let keep = soften(halfPlane(rect, M, n, -1), onCrease, Math.min(12, len * 0.14) * (1 - smooth(len / W, 0.6, 1.1)));
-    let back = soften(halfPlane(rect, M, n, 1), (v) => v[0] === W && v[1] === H, 7).map(mirror);
+    // both sides of the sheet are eased alike at the crease's ends; the back is never trimmed to the page, as it may reach out past the book
+    const ease = Math.min(12, len * 0.14) * (1 - smooth(len / W, 0.6, 1.1));
+    let keep = soften(halfPlane(rect, M, n, -1), onCrease, ease);
+    let back = soften(soften(halfPlane(rect, M, n, 1), onCrease, ease), (v) => v[0] === W && v[1] === H, 7).map(mirror);
+    let kS = k, kM = k, lift = 0, shadow = "none", front = "none"; // the crease as seen, and where it is on the paper
+    let matrix = `matrix(${1 - 2 * n[0] * n[0]},${-2 * n[0] * n[1]},${-2 * n[0] * n[1]},${1 - 2 * n[1] * n[1]},${2 * k * n[0]},${2 * k * n[1]})`;
+    const see = above(W, H), low = (p) => see(p[0], p[1], 0), b = roomy && roomy.bow;
+    let hang = (p) => low(mirror(p)), rest3 = low, curve = null, lit = null; // from the sheet's back, and its front, to what is seen; its bent outline; its light
+    let body = null, cover = null, chains = null; // the front's outline as seen, and its shadow
+    if (b) {
+      const c = W * n[0] + H * n[1] - b.len, t = [-n[1], n[0]]; // c: where the curve leaves the book
+      const u0 = b.across(b.len);
+      lift = b.lift; kM = c + b.crest; kS = c + b.out;
+      const O = [n[0] * kM, n[1] * kM];
+      const split = (poly) => poly.flatMap((p, i) => { const q = poly[(i + 1) % poly.length], m = Math.min(70, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 13)) || 1; return Array.from({ length: m }, (_, j) => [p[0] + (q[0] - p[0]) * j / m, p[1] + (q[1] - p[1]) * j / m]); });
+      const put = (u, v) => [P[0] + n[0] * (u - u0) + t[0] * v, P[1] + n[1] * (u - u0) + t[1] * v];
+      const on = (p) => [p[0] * n[0] + p[1] * n[1] - c, (p[0] - W) * t[0] + (p[1] - H) * t[1]];
+      const bend = (p) => { const [s, v] = on(p); if (s <= 0) return [p[0], p[1], 0]; const q = put(b.across(s), v); return [q[0], q[1], b.high(s)]; };
+      const sheet = split(soften(halfPlane(rect, O, n, 1), (v) => v[0] === W && v[1] === H, 7)).map(bend);
+      const faceOf = split(halfPlane(rect, O, n, -1)).map(bend);
+      curve = sheet.map((q) => flatten(see(...q)));
+      body = faceOf.map((q) => flatten(see(...q)));
+      // what it shades below: the same outlines, slipping further away the higher they are (drawn on a sheet three pages wide and high)
+      shadow = polygon(sheet.map((q) => { const s = flatten(see(q[0], q[1], q[2] * 0.4)); return [W + s[0] - q[2] * 0.12, H + s[1] + q[2] * 0.2]; }));
+      if (curl > 0) { // the same outlines edge by edge, to grow out of the curl's
+        const ay = (kM - W * n[0]) / n[1], bx = (kM - H * n[1]) / n[0], r = 7 * (1 - curl), seen = (p) => flatten(see(...bend(p)));
+        const tipOf = (from, to) => Array.from({ length: 6 }, (_, j) => { const x = (from + ((to - from) * j) / 5), u = 1 - x; return [W - r * x * x, H - r * u * u]; });
+        const edge = (a, b, m) => Array.from({ length: m + 1 }, (_, j) => [a[0] + ((b[0] - a[0]) * j) / m, a[1] + ((b[1] - a[1]) * j) / m]);
+        chains = [edge([W, 0], [W, ay], 60), edge([bx, H], [0, H], 60), [...edge([W, ay], [W, H - r], 40), ...tipOf(0, 0.5)], [...tipOf(0.5, 1), ...edge([W - r, H], [bx, H], 40)], edge([0, 0], [W, 0], 60)].map((e) => e.map(seen));
+      }
+      cover = faceOf.map((q) => [q[0] - q[2] * 0.1, q[1] + q[2] * 0.18]);
+      // the drawing on the back shows through, leaning up with it
+      const T = b.len - b.crest, c1 = (u0 - b.out) / T, z0 = b.high(b.crest), rise = (b.high(b.len) - z0) / T;
+      hang = (p) => { const [s, v] = on(p), d = s - b.crest, q = put(b.out + c1 * d, v); return see(q[0], q[1], z0 + rise * d); };
+      // and the one on the front follows the curve as closely as a flat picture can, fixed along the wire
+      let xx = 0, ax = 0, ay = 0, az = 0;
+      for (let i = 1; i <= 9; i++) for (let j = 0; j <= 8; j++) { const p = [W * i / 9, H * j / 8]; const m = Math.min(1, (b.crest - on(p)[0]) / (W * 0.2)) * p[0]; if (m <= 0) continue; const q = bend(p); xx += m * p[0]; ax += m * q[0]; ay += m * (q[1] - p[1]); az += m * q[2]; } // points fade out as they pass over the top
+      if (xx) { ax /= xx; ay /= xx; az /= xx; rest3 = (p) => see(p[0] * ax, p[1] + p[0] * ay, p[0] * az); }
+      // light: it brightens as it leaves the book and darkens as it turns away
+      const mid = Lf0(n, W, H), Lf = 3 * (Math.abs(W * n[0]) + Math.abs(H * n[1]));
+      lit = (a) => { const s = b.when(a), k = c + b.across(s), g = flatten(see(W / 2 + n[0] * (k - mid), H / 2 + n[1] * (k - mid), b.high(s))); return ((g[0] * n[0] + g[1] * n[1] - mid) / Lf + 0.5) * 100; };
+      const ink = (a) => `rgba(92,82,64,${(a * lift).toFixed(3)})`, sun = (a) => `rgba(255,254,248,${(a * lift).toFixed(3)})`;
+      front = `linear-gradient(${(Math.atan2(n[0], -n[1]) * 180) / Math.PI}deg, ${sun(0)} ${lit(0.01)}%, ${sun(0.12)} ${lit(0.25)}%, ${sun(0.34)} ${lit(0.62)}%, ${ink(0.02)} ${lit(1)}%, ${ink(0.17)} ${lit(1.32)}%, ${ink(0.34)} ${lit(Math.PI / 2)}%)`;
+    }
     let roll0 = 0; // how far the roll stands in from the crease
-    if (curl > 0 && n[0] > 0.05 && n[1] > 0.05) {
+    if (curl > 0 && n[0] > 0.05 && n[1] > 0.05 && k > W * n[0] && k > H * n[1]) { // only while the crease cuts off the corner itself
       const A = [W, (k - W * n[0]) / n[1]], B = [(k - H * n[1]) / n[0], H];
       const round = (V, edge) => { // the page's edge turns late and tightly, then runs level into the lifted tip; past the point nearest the crease, the fold shows beneath it
         const d = Math.hypot(P[0] - V[0], P[1] - V[1]) || 1, to = [(P[0] - V[0]) / d, (P[1] - V[1]) / d];
-        const a = Math.min(DOG * 0.9 * curl + 5, (edge[0] ? V[0] : V[1]) * 0.8), b = 3 + (d - 3) * curl, ha = 0.26 - 0.2 * curl, hb = 0.26 - 0.06 * curl;
+        const a = Math.min(DOG * 0.9 * full + 5, (edge[0] ? V[0] : V[1]) * 0.8), b = 3 + (d - 3) * full, ha = 0.26 - 0.2 * full, hb = 0.26 - 0.06 * full;
         const out = (t) => a * (1 - t) ** 2 * (1 - t + 3 * t * ha), into = (t) => b * t * t * (t + 3 * (1 - t) * hb);
         const near = (t) => out(t) * (edge[0] * n[0] + edge[1] * n[1]) + into(t) * (to[0] * n[0] + to[1] * n[1]);
         let T = 0; for (let t = 0; t <= 1; t += 0.02) if (near(t) > near(T)) T = t;
-        T += 0.11 * curl; // the fold comes out from under the edge a little after its roundest point
+        T += 0.11 * full; // the fold comes out from under the edge a little after its roundest point
         const at = (t) => { const p = out(t), q = into(t); return [V[0] + edge[0] * p + to[0] * q, V[1] + edge[1] * p + to[1] * q]; };
         const run = (from, till) => Array.from({ length: 17 }, (_, j) => at(from + ((till - from) * j) / 16));
         return { front: run(0, T), tip: run(T, 1) };
@@ -636,28 +731,46 @@
       const ra = round(A, [0, -1]), rb = round(B, [-1, 0]), e = ra.front[16];
       keep = [[0, 0], [W, 0], ...ra.front, ...rb.front.slice().reverse(), [0, H]];
       back = [...ra.tip, P, ...rb.tip.slice().reverse()];
+      if (chains) {
+        const even = (line, m) => { const d = [0]; for (let i = 1; i < line.length; i++) d.push(d[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); let i = 1; return Array.from({ length: m + 1 }, (_, j) => { const x = (d[d.length - 1] * j) / m; while (i < d.length - 1 && d[i] < x) i++; const t = Math.min(1, (x - d[i - 1]) / (d[i] - d[i - 1] || 1)); return [line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t]; }); };
+        const from = [[[W, 0], ...ra.front], [...rb.front.slice().reverse(), [0, H]], ra.tip, rb.tip.slice().reverse(), [[0, 0], [W, 0]]].map((e) => even(e, 70));
+        const now = chains.map((e, i) => even(e, 70).map((p, j) => [from[i][j][0] + (p[0] - from[i][j][0]) * roomy.grow, from[i][j][1] + (p[1] - from[i][j][1]) * roomy.grow]));
+        body = [...now[4], ...now[0], ...now[1]]; curve = [...now[2], ...now[3]];
+      }
       roll0 = -((e[0] - M[0]) * n[0] + (e[1] - M[1]) * n[1]);
-    } else
-    // the paper's back never shows past the page's own softened outline
-    for (let i = 0; i < keep.length && keep.length > 2; i++) {
-      const a = keep[i], b = keep[(i + 1) % keep.length];
-      if ([0, 1].some((j) => Math.abs(a[j] - b[j]) < 0.01 && (Math.abs(a[j]) < 0.01 || Math.abs(a[j] - (j ? H : W)) < 0.01))) continue; // the page's own edges
-      const ex = b[0] - a[0], ey = b[1] - a[1];
-      if (Math.hypot(ex, ey) > 0.01 && back.length) back = halfPlane(back, a, [-ey, ex], 1);
+    }
+    // the page in hand: its front and its back each as a flat picture, cut to the bent outline
+    let face = "", local = mirror, ground = "none", outline = "none";
+    if (roomy) {
+      const warp = (f) => { const o = f([0, 0]), x = f([1, 0]).map((e, i) => e - o[i]), y = f([0, 1]).map((e, i) => e - o[i]); return { o, x, y, css: `matrix3d(${[x[0], x[1], 0, x[2], y[0], y[1], 0, y[2], 0, 0, 1, 0, o[0], o[1], 0, o[2]].map((e) => e.toFixed(9)).join(",")})` }; };
+      const unwarp = (h) => (q) => { // the point of the sheet seen at q
+        const a = h.x[0] - q[0] * h.x[2], bb = h.y[0] - q[0] * h.y[2], e = q[0] * h.o[2] - h.o[0], d = h.x[1] - q[1] * h.x[2], f = h.y[1] - q[1] * h.y[2], g = q[1] * h.o[2] - h.o[1], det = a * f - bb * d || 1e-9;
+        return [(e * f - bb * g) / det, (a * g - e * d) / det];
+      };
+      const g = roomy.grow, part = (flat, held) => (p) => { const a = flat(p), c = held(p); return a.map((e, i) => e + (c[i] - e) * g); };
+      const h = warp(part((p) => low(mirror(p)), hang)), hf = warp(part(low, rest3)); matrix = h.css; face = hf.css;
+      if (curve) { back = curve; local = unwarp(h); }
+      else { body = keep.map((p) => flatten(low(p))); cover = keep; }
+      const mid0 = Lf0(n, W, H), on0 = flatten(see(W / 2 + n[0] * (kS - mid0), H / 2 + n[1] * (kS - mid0), b ? b.high(b.crest) : 0));
+      kS = k + (on0[0] * n[0] + on0[1] * n[1] - k) * g; kM = k + (kM - k) * g; roll0 *= 1 - g; lift *= g;
+      const wide = (p) => [p[0] + W, p[1] + H];
+      ground = polygon(cover.map(wide)); outline = polygon(body.map(wide));
+      if (curve) keep = body.map(unwarp(hf));
     }
     const ang = (Math.atan2(n[0], -n[1]) * 180) / Math.PI, L = Math.abs(W * n[0]) + Math.abs(H * n[1]);
-    const f = (((M[0] - W / 2) * n[0] + (M[1] - H / 2) * n[1] + roll0) / L + 0.5) * 100, g = f - (200 * roll0) / L, s = Math.min(15, 2.2 + (len / W) * 14);
+    const f = ((kS - Lf0(n, W, H) + roll0) / L + 0.5) * 100, g = f - (200 * roll0) / L, s = Math.min(15, 2.2 + (len / W) * 14) * (1 + 0.9 * lift);
     const e = 1 - 0.6 * smooth(len / W, 1.5, 2); // the roll flattens out as the page comes to lie on the left
     const tip = ((len / 2 - roll0) / L) * 100; // where the lifted corner's tip falls in the shading
     // the back is drawn on a sheet PAD px larger than the page, as the curl shows a little of it past the page's own edge
-    const Lp = L + PAD * (Math.abs(n[0]) + Math.abs(n[1])), q = L / Lp, fp = (((M[0] - (W + PAD) / 2) * n[0] + (M[1] - (H + PAD) / 2) * n[1] + roll0) / Lp + 0.5) * 100, tp = tip * q, sp = s * q;
-    const mix = (a, b) => a + (b - a) * curl, flat = 1 - curl, far = g + ((len / 2 + roll0) / L) * 100; // far: the bare corner of the page below
-    const ink = (a) => `rgba(104,94,72,${(a * curl).toFixed(3)})`;
+    const room = Math.abs(n[0]) + Math.abs(n[1]), Lp = L + (roomy ? 2 * ROOM : PAD) * room, q = L / Lp, mid = Lf0(n, W, H) + (roomy ? 0 : (PAD / 2) * (n[0] + n[1]));
+    const fp = ((kM - mid + roll0) / Lp + 0.5) * 100, tp = tip * q, sp = s * q;
+    const mix = (a, b) => a + (b - a) * curl, dusk = roomy ? 1 - roomy.grow ** 2.2 : curl, flat = 1 - dusk, far = g + ((len / 2 + roll0) / L) * 100; // far: the bare corner of the page below
+    const ink = (a) => `rgba(104,94,72,${(a * dusk).toFixed(3)})`; // dusk: the curl's shade, which outlasts its shape so the tip stands out from the page
     const bridge = (a, b) => `polygon(evenodd, ${[...a, a[0], ...b, b[0]].map((p) => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(",")})`;
     return {
-      curl, keep: polygon(keep), back: polygon(back.map(mirror)),
+      curl, keep: polygon(keep), back: polygon(back.map(local).map((p) => roomy ? [p[0] + ROOM, p[1] + ROOM] : p)), lift, shadow, front, face, ground, outline, grow: roomy ? roomy.grow : 0,
       under: keep.length > 2 ? bridge(rect, keep) : "none",
-      matrix: `matrix(${1 - 2 * n[0] * n[0]},${-2 * n[0] * n[1]},${-2 * n[0] * n[1]},${1 - 2 * n[1] * n[1]},${2 * k * n[0]},${2 * k * n[1]})`,
+      matrix,
       // the back of the curl: a lit edge at the fold, shade under the roll, light again at the tip
       roll: `linear-gradient(${ang}deg, ${ink(0.22)} ${fp}%, ${ink(0.36)} ${fp + tp * 0.08}%, ${ink(0.38)} ${fp + tp * 0.38}%, ${ink(0.46)} ${fp + tp * 0.55}%, ${ink(0.2)} ${fp + tp * 0.82}%, ${ink(0.16)} ${fp + tp}%), linear-gradient(${ang}deg, transparent ${fp - 1}%, rgba(96,88,74,${0.36 * e * flat}) ${fp}%, rgba(100,92,78,${0.2 * e * flat}) ${fp + sp * 0.35}%, rgba(110,102,88,${0.08 * e * flat}) ${fp + sp * 0.8}%, rgba(255,254,249,${0.4 * e * flat}) ${fp + sp * 1.25}%, rgba(255,254,249,${0.1 * e * flat}) ${fp + sp * 2.2}%, rgba(110,102,88,${0.05 * flat}) 100%)`,
       cast: `linear-gradient(${ang}deg, transparent ${g - s * mix(0.6, 1.6)}%, rgba(${mix(62, 84)},${mix(54, 74)},${mix(42, 54)},${mix(0.4, 0.46)}) ${g}%, rgba(${mix(62, 84)},${mix(54, 74)},${mix(42, 54)},${mix(0.2, 0.36)}) ${mix(g + s * 0.55, g + (far - g) * 0.5)}%, rgba(62,54,42,${mix(0.05, 0.14)}) ${mix(g + s * 1.3, far)}%, transparent ${mix(g + s * 2, far + s * 2)}%)`,
@@ -741,7 +854,7 @@
     // the next page's folded corner only shows once the turning page is well clear of the corner;
     // while you're hovering or dragging, the lifted page carries the only fold
     setDog(hasDog(turn.underIdx) && !turn.peek && !drag && P[0] < W * 0.4);
-    const f = fold(P, W, H);
+    const s0 = seat(P, W, H), f = fold(s0.at, W, H, s0);
     // coming down on the left it slides along the wire into its own resting place, and its shadow closes up
     const t = (W - P[0]) / W, down = smooth(t, 1.7, 2), at = pose(turn.sheet), wrap = flap.parentElement;
     wrap.style.transform = `translate(calc(var(--u) * ${(-smooth(t, 1.92, 2)).toFixed(3)}), ${(at.y * down).toFixed(2)}px) rotate(${(at.r * down).toFixed(3)}deg)`;
@@ -751,12 +864,16 @@
     const through = 100 * smooth(t, 1.9, 1.995);
     wireFront.style.clipPath = `inset(0 0 0 ${(100 - through).toFixed(1)}%)`;
     spiral.style.clipPath = through ? `inset(0 ${through.toFixed(1)}% 0 0)` : "";
-    if (!f) { turn.top.style.clipPath = ""; flap.style.clipPath = shade.style.clipPath = polygon([]); return; }
-    turn.top.style.clipPath = f.keep;
-    wrap.style.setProperty("--shade", (0.38 * (1 - f.curl)).toFixed(3)); // the resting curl casts nothing on its own page
+    if (!f) { turn.top.style.clipPath = turn.top.style.transform = ""; flap.style.clipPath = shade.style.clipPath = polygon([]); bendSheet.style.opacity = bendFront.style.opacity = bendShade.style.opacity = bendGround.style.opacity = "0"; return; }
+    turn.top.style.clipPath = f.keep; bendSheet.style.clipPath = bendFront.style.clipPath = f.outline;
+    turn.top.style.transform = f.face;
+    wrap.style.setProperty("--shade", (0.38 * Math.min(1, (1 - f.curl) * 2.4)).toFixed(3)); // the resting curl casts nothing on its own page
     flap.style.clipPath = f.back; flap.style.transform = f.matrix; flap.style.backgroundImage = `${f.roll}, var(--paper)`;
-    shade.style.clipPath = f.under; shade.style.backgroundImage = f.cast;
-  }
+    shade.style.clipPath = ""; shade.style.backgroundImage = f.cast; // it lies under the page in hand
+    bendSheet.style.opacity = "1"; bendFront.style.opacity = f.grow.toFixed(3); bendFront.style.backgroundImage = f.front;
+    bendShade.style.opacity = f.lift.toFixed(3); if (f.lift) bendShade.firstChild.style.clipPath = f.shadow;
+    bendGround.style.opacity = f.lift.toFixed(3); bendGround.firstChild.style.clipPath = f.ground;
+    }
 
   // Prepare a turn from the current page to page `to`.
   function begin(to) {
@@ -770,7 +887,7 @@
     const underIdx = pages.findIndex((p) => p.el === under);
     const sheet = forward ? cur : to; // the page that moves
     if (!forward && sheet > 0) layPile(sheet - 1); // it is lifted off the pile
-    flap.replaceChildren(...[ghost(sheet)].filter(Boolean));
+    flap.firstElementChild.replaceChildren(...[ghost(sheet)].filter(Boolean));
     turn = { to, forward, top, under, underIdx, sheet, P: null, hard: top.classList.contains("page--cover") };
     book.classList.toggle("hard", turn.hard);
     // sheets that stay on the left during this turn; closing the cover carries them along
