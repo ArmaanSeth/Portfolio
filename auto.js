@@ -18,6 +18,33 @@ window.PORTFOLIO_AUTO = {
   ],
   "ipad": [
     {
+      "id": "37cfd1d21ab55662861c4337487c576a",
+      "title": "Untitled",
+      "note": "Procreate",
+      "ratio": 0.75,
+      "added": "2027-01-01",
+      "src": "assets/art/pin-37cfd1d21a.jpg",
+      "thumb": "assets/art/thumbs/pin-37cfd1d21a.jpg"
+    },
+    {
+      "id": "a14725aa32446f65e64fd9f70286816f",
+      "title": "Untitled",
+      "note": "Procreate",
+      "ratio": 1,
+      "added": "2027-01-01",
+      "src": "assets/art/pin-a14725aa32.jpg",
+      "thumb": "assets/art/thumbs/pin-a14725aa32.jpg"
+    },
+    {
+      "id": "35a6cbaa7788bfcffb67e0579f1533ad",
+      "title": "Untitled",
+      "note": "Procreate",
+      "ratio": 0.75,
+      "added": "2027-01-01",
+      "src": "assets/art/pin-35a6cbaa77.jpg",
+      "thumb": "assets/art/thumbs/pin-35a6cbaa77.jpg"
+    },
+    {
       "id": "33a93533d00847d15cb7bbb451dbb3a4",
       "title": "Winking kitten",
       "note": "Procreate",
@@ -45,6 +72,8 @@ window.PORTFOLIO_AUTO = {
     "assets/art/digital-04.jpg": "Jack Nicholson",
     "assets/art/digital-05.jpg": "Anthony Hopkins",
     "assets/art/pin-33a93533d0.jpg": "Mau billi",
+    "assets/art/pin-35a6cbaa77.jpg": "Tomato",
+    "assets/art/pin-a14725aa32.jpg": "Avocado",
     "assets/art/portrait-06.jpg": "Steve Holland doc savage",
     "assets/art/portrait-07.jpg": "Joaquin Phoenix Gladiator",
     "assets/art/portrait-09.jpg": "Michael Caine",
